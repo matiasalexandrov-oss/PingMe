@@ -40,7 +40,7 @@ nav label{display:flex;gap:6px;align-items:center;font-weight:600;padding-left:6
 .alerts button{background:var(--teal);color:var(--on)}
 </style>
 <header>
-  <a class="brand" href="#presenter"><i></i>Ping Me <small>Demo v5</small></a>
+  <a class="brand" href="#presenter"><i></i>Ping Me <small>Demo v6</small></a>
   <nav aria-label="Screens">
     <a href="#presenter" id="n-presenter">Presenter view</a>
     <a href="#fd" id="n-fd">Front desk</a>
@@ -302,6 +302,7 @@ function renderFd(){const t=now();
         else if(r.type==='avail')s=`<span class="pill yes">Available</span><span class="mute">at ${fmt(r.at)}</span>${btn}`;
         else s=`<span class="pill no">Unavailable</span><span class="mute">at ${fmt(r.at)}</span>`}
       h+=`<div class="line"><b class="stu">${esc(p.student)}</b><span class="mute">pinged ${fmt(p.sentAt)}</span></div><div class="line">${s}</div><p class="exp">Clears at ${fmt(p.sentAt+EXPIRE)}</p>`}
+    else if(c.done)h+=`<div class="line"><span class="pill wait">Session done</span><span class="mute">at ${fmt(c.done)}</span></div>`;
     else if(!c.ready)h=`<p class="mute">No active ping</p>`;
     put(row.querySelector('.st'),h)}}
 function renderCoach(){const ids=coachIds();if(!ids.length)return;
@@ -318,7 +319,9 @@ function renderCoach(){const ids=coachIds();if(!ids.length)return;
     else if(r.type==='in'&&!r.ackC&&!p.withAt)h+=`<div class="card alert"><p class="kick">Time's up</p><h3 class="stu">${esc(p.student)} is waiting</h3><div class="btns"><button type="button" class="b-omw" data-act="sendreq" data-c="${id}">Send ${esc(p.student)}</button><button type="button" class="ghost" data-act="ack" data-c="${id}">Got it</button></div><p class="small">"Send" asks the front desk to send ${esc(p.student)} to your office.</p></div>`;
     else{const sendBtn=r.type==='in'&&!p.sendReq&&!p.withAt?`<button type="button" class="b-yes" data-act="sendreq" data-c="${id}">Send ${esc(p.student)}</button>`:'';
       const note=p.withAt?' · front desk sent them at '+fmt(p.withAt):p.sendReq?' · you asked the front desk to send them at '+fmt(p.sendReq):'';
-      h+=`<div class="card"><p class="kick">You replied</p><h3>${label(r)}${r.type==='in'?' (timer ended)':''}</h3><p class="mute">${esc(p.student)} · ${fmt(r.at)}${note}</p><div class="btns">${sendBtn}<button type="button" class="ghost" data-act="edit" data-c="${id}">Change reply</button></div></div>`}}
+      /* "Done" ends the session early; it's the main button once the student is with the coach */
+      const withNow=p.withAt||r.type==='omw',doneBtn=r.type==='unav'?'':`<button type="button" class="${withNow?'b-yes':'ghost'}" data-act="done" data-c="${id}">Done with ${esc(p.student)}</button>`;
+      h+=`<div class="card"><p class="kick">You replied</p><h3>${label(r)}${r.type==='in'?' (timer ended)':''}</h3><p class="mute">${esc(p.student)} · ${fmt(r.at)}${note}</p><div class="btns">${sendBtn}${doneBtn}<button type="button" class="ghost" data-act="edit" data-c="${id}">Change reply</button></div>${withNow?'<p class="small">Press Done when the meeting ends, so the front desk knows.</p>':''}</div>`}}
   h+=c.ready
     ?`<div class="card ready"><p class="kick">Your status</p><h3>Ready for a student</h3><p class="mute">Since ${fmt(c.ready)}. The front desk clears it when they send someone. It also clears after 30 min.</p><button type="button" class="ghost" data-act="unready" data-c="${id}">Clear</button></div>`
     :`<div class="card"><p class="kick">Your status</p><p>Free and nobody has pinged you? Tell the front desk.</p><button type="button" class="b-yes" data-act="ready" data-c="${id}">I'm ready for a student</button></div>`;
@@ -330,7 +333,8 @@ function renderAll(){renderFd();renderCoach();live();
 function tick(){const t=now();let dirty=false;
   for(const k of COACHES){const c=S.c[k.id];
     if(c.ping&&t-c.ping.sentAt>=EXPIRE){c.ping=null;editing[k.id]=false;dirty=true}
-    if(c.ready&&t-c.ready>=EXPIRE){c.ready=null;dirty=true}}
+    if(c.ready&&t-c.ready>=EXPIRE){c.ready=null;dirty=true}
+    if(c.done&&t-c.done>=EXPIRE){c.done=null;dirty=true}}
   for(const id of coachIds()){const p=S.c[id].ping;if(!p)continue;
     if(!p.reply&&t-p.sentAt>=RENOTIFY&&!p.renotified){p.renotified=true;dirty=true;notify('coach',nameOf(id)+"'s screen",'Reminder: your student is here.','c'+id)}
     const r=p.reply;
@@ -352,7 +356,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
     case 'ack':if(c.ping&&c.ping.reply)c.ping.reply.ackC=true;break;
     case 'edit':editing[id]=true;renderAll();return;
     case 'noedit':editing[id]=false;renderAll();return;
-    case 'ready':c.ready=t;break;
+    case 'ready':c.ready=t;c.done=null;break;
     case 'unready':case 'sent':c.ready=null;break; /* "Student sent" clears silently */
     case 'sentping':if(!c.ping)return;c.ping.withAt=t;if(c.ping.reply)c.ping.reply.ackC=true;break; /* silent: the coach gets no alert */
     case 'ff':{/* Demo only: stop 15 s before a countdown ends, so a jump can't skip the 10-second warning */
@@ -361,6 +365,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
         if(r&&r.type==='in'){const stop=r.endsAt-15000;if(stop>t0&&stop<t0+jump){jump=stop-t0;who=k.name}}}
       S.skew+=jump;if(who)toast('Demo clock','Paused 15 seconds before '+who+"'s timer ends.");break}
     case 'testsound':unlock();setTimeout(chime,50);return;
+    case 'done':if(!c.ping)return;c.ping=null;c.done=t;editing[id]=false;break; /* deletes the student's name; FD sees "Session done" */
     case 'sendreq':if(!c.ping)return;c.ping.sendReq=t;if(c.ping.reply)c.ping.reply.ackC=true;break;
     case 'reset':{const k=S.simOnline;S=sample();S.simOnline=k;prev=null;for(const i in editing)editing[i]=false;break}
     case 'clear':{const k=S.simOnline;S=blank();S.simOnline=k;prev=null;for(const i in editing)editing[i]=false;break}
@@ -372,7 +377,7 @@ $('#rows').addEventListener('submit',e=>{e.preventDefault();
   if(!n){err.textContent="Type the student's first name first.";inp.focus();return}
   err.textContent='';
   /* One active ping per coach: a new ping replaces the old one. */
-  S.c[id].ping={id:rid(),student:n,sentAt:now(),renotified:false,reply:null};editing[id]=false;inp.value='';save()});
+  S.c[id].ping={id:rid(),student:n,sentAt:now(),renotified:false,reply:null};S.c[id].done=null;editing[id]=false;inp.value='';save()});
 $('#simon').addEventListener('change',e=>{S.simOnline=e.target.checked;save()});
 
 /* ---------- Screens (routing on the #hash) ---------- */
