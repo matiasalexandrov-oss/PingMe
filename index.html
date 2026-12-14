@@ -40,7 +40,7 @@ nav label{display:flex;gap:6px;align-items:center;font-weight:600;padding-left:6
 .alerts button{background:var(--teal);color:var(--on)}
 </style>
 <header>
-  <a class="brand" href="#presenter"><i></i>Ping Me <small>Demo v4</small></a>
+  <a class="brand" href="#presenter"><i></i>Ping Me <small>Demo v5</small></a>
   <nav aria-label="Screens">
     <a href="#presenter" id="n-presenter">Presenter view</a>
     <a href="#fd" id="n-fd">Front desk</a>
@@ -154,6 +154,7 @@ main{padding:clamp(16px,3vw,32px) max(4vw,16px);max-width:1400px;margin:0 auto}
     <button type="button" data-act="ff" data-m="1">+1 min</button>
     <button type="button" data-act="ff" data-m="5">+5 min</button>
     <button type="button" data-act="ff" data-m="10">+10 min</button>
+    <button type="button" data-act="testsound">Test sound</button>
     <label><input type="checkbox" id="simon"> Treat all coaches as online</label>
     <button type="button" data-act="reset">Reset to sample</button>
     <button type="button" data-act="clear">Clear everything</button>
@@ -269,7 +270,9 @@ function detect(){
     if(p&&!p.reply&&(!q||q.id!==p.id))notify('coach',nameOf(id)+"'s screen",'Your student is here.','c'+id)}
   if(isFd())for(const k of COACHES){const p=S.c[k.id].ping;if(!p||!p.reply)continue;
     const q=prev.c[k.id]&&prev.c[k.id].ping,qr=q&&q.id===p.id?q.reply:null;
-    if(!qr||qr.at!==p.reply.at)notify('fd','Front desk',k.name+': '+label(p.reply),'f'+k.id)}}
+    if(!qr||qr.at!==p.reply.at)notify('fd','Front desk',k.name+': '+label(p.reply),'f'+k.id);
+    /* Coach pressed "Send [student]". The pop-up leaves the name out. */
+    else if(p.sendReq&&q&&q.id===p.id&&q.sendReq!==p.sendReq)notify('fd','Front desk',k.name+' is ready. Send their student.','f'+k.id)}}
 function changed(){detect();prev=JSON.parse(JSON.stringify(S));$('#simon').checked=!!S.simOnline;renderAll()}
 
 /* ---------- Rendering ---------- */
@@ -292,6 +295,7 @@ function renderFd(){const t=now();
       else{const r=p.reply,btn=`<button type="button" class="sm" data-act="sentping" data-c="${k.id}">Student sent</button>`;
         /* Where a reply ends up: "With [student]" — after Student sent, or right away for On my way */
         if(p.withAt)s=`<span class="pill ready">With ${esc(p.student)}</span><span class="mute">sent ${fmt(p.withAt)}</span>`;
+        else if(p.sendReq)s=`<span class="pill yes">Send ${esc(p.student)}</span><span class="mute">coach asked at ${fmt(p.sendReq)}</span>${btn}`;
         else if(r.type==='omw')s=`<span class="pill ready">With ${esc(p.student)}</span><span class="mute">coach on the way · ${fmt(r.at)}${r.early?' · stopped timer early':''}</span>`;
         else if(r.type==='in'&&t<r.endsAt)s=`<span class="pill soon">Available in ${r.min} min</span><span class="mute"><span data-end="${r.endsAt}"></span> left</span>`;
         else if(r.type==='in')s=`<span class="pill yes">Timer ended · available now</span>${btn}`;
@@ -311,8 +315,10 @@ function renderCoach(){const ids=coachIds();if(!ids.length)return;
       <p class="lbl">Available in</p><div class="chips">${[2,3,4,5,6,7,8,9,10].map(m=>`<button type="button" data-act="reply" data-t="in" data-m="${m}" data-c="${id}">${m} min</button>`).join('')}</div>
       ${editing[id]&&r?`<button type="button" class="ghost" data-act="noedit" data-c="${id}">Keep my reply</button>`:''}</div>`;
     else if(r.type==='in'&&t<r.endsAt)h+=`<div class="card timer"><p class="kick">Available in ${r.min} min</p><p class="big" data-end="${r.endsAt}"></p><p class="mute">${esc(p.student)} · the front desk sees your countdown</p><button type="button" class="b-omw" data-act="stop" data-c="${id}">I'm ready now</button><p class="small">Stops the timer and sends "On my way" to the front desk.</p></div>`;
-    else if(r.type==='in'&&!r.ackC)h+=`<div class="card alert"><p class="kick">Time's up</p><h3 class="stu">${esc(p.student)} is waiting</h3><button type="button" class="b-omw" data-act="ack" data-c="${id}">Got it</button></div>`;
-    else h+=`<div class="card"><p class="kick">You replied</p><h3>${label(r)}${r.type==='in'?' (timer ended)':''}</h3><p class="mute">${esc(p.student)} · ${fmt(r.at)}${p.withAt?' · front desk sent them at '+fmt(p.withAt):''}</p><button type="button" class="ghost" data-act="edit" data-c="${id}">Change reply</button></div>`}
+    else if(r.type==='in'&&!r.ackC&&!p.withAt)h+=`<div class="card alert"><p class="kick">Time's up</p><h3 class="stu">${esc(p.student)} is waiting</h3><div class="btns"><button type="button" class="b-omw" data-act="sendreq" data-c="${id}">Send ${esc(p.student)}</button><button type="button" class="ghost" data-act="ack" data-c="${id}">Got it</button></div><p class="small">"Send" asks the front desk to send ${esc(p.student)} to your office.</p></div>`;
+    else{const sendBtn=r.type==='in'&&!p.sendReq&&!p.withAt?`<button type="button" class="b-yes" data-act="sendreq" data-c="${id}">Send ${esc(p.student)}</button>`:'';
+      const note=p.withAt?' · front desk sent them at '+fmt(p.withAt):p.sendReq?' · you asked the front desk to send them at '+fmt(p.sendReq):'';
+      h+=`<div class="card"><p class="kick">You replied</p><h3>${label(r)}${r.type==='in'?' (timer ended)':''}</h3><p class="mute">${esc(p.student)} · ${fmt(r.at)}${note}</p><div class="btns">${sendBtn}<button type="button" class="ghost" data-act="edit" data-c="${id}">Change reply</button></div></div>`}}
   h+=c.ready
     ?`<div class="card ready"><p class="kick">Your status</p><h3>Ready for a student</h3><p class="mute">Since ${fmt(c.ready)}. The front desk clears it when they send someone. It also clears after 30 min.</p><button type="button" class="ghost" data-act="unready" data-c="${id}">Clear</button></div>`
     :`<div class="card"><p class="kick">Your status</p><p>Free and nobody has pinged you? Tell the front desk.</p><button type="button" class="b-yes" data-act="ready" data-c="${id}">I'm ready for a student</button></div>`;
@@ -341,7 +347,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   const a=b.dataset.act,id=+b.dataset.c,c=S.c[id],t=now();
   switch(a){
     case 'reply':{if(!c.ping)return;const ty=b.dataset.t,m=+b.dataset.m;
-      c.ping.reply=ty==='in'?{type:'in',min:m,at:t,endsAt:t+m*MIN}:{type:ty,at:t};c.ping.withAt=null;editing[id]=false;break}
+      c.ping.reply=ty==='in'?{type:'in',min:m,at:t,endsAt:t+m*MIN}:{type:ty,at:t};c.ping.withAt=null;c.ping.sendReq=null;editing[id]=false;break}
     case 'stop':if(c.ping)c.ping.reply={type:'omw',at:t,early:true};break;
     case 'ack':if(c.ping&&c.ping.reply)c.ping.reply.ackC=true;break;
     case 'edit':editing[id]=true;renderAll();return;
@@ -349,7 +355,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
     case 'ready':c.ready=t;break;
     case 'unready':case 'sent':c.ready=null;break; /* "Student sent" clears silently */
     case 'sentping':if(!c.ping)return;c.ping.withAt=t;if(c.ping.reply)c.ping.reply.ackC=true;break; /* silent: the coach gets no alert */
-    case 'ff':S.skew+=(+b.dataset.m)*MIN;break;
+    case 'ff':{/* Demo only: stop 15 s before a countdown ends, so a jump can't skip the 10-second warning */
+      let jump=(+b.dataset.m)*MIN,who=null;const t0=now();
+      for(const k of COACHES){const r=S.c[k.id].ping&&S.c[k.id].ping.reply;
+        if(r&&r.type==='in'){const stop=r.endsAt-15000;if(stop>t0&&stop<t0+jump){jump=stop-t0;who=k.name}}}
+      S.skew+=jump;if(who)toast('Demo clock','Paused 15 seconds before '+who+"'s timer ends.");break}
+    case 'testsound':unlock();setTimeout(chime,50);return;
+    case 'sendreq':if(!c.ping)return;c.ping.sendReq=t;if(c.ping.reply)c.ping.reply.ackC=true;break;
     case 'reset':{const k=S.simOnline;S=sample();S.simOnline=k;prev=null;for(const i in editing)editing[i]=false;break}
     case 'clear':{const k=S.simOnline;S=blank();S.simOnline=k;prev=null;for(const i in editing)editing[i]=false;break}
     default:return}
