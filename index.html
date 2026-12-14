@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ping Me demo</title>
+<meta name="claude:search" content="A clickable demo of Ping Me, a small office app where the front desk pings academic coaches to ask whether they are ready for a student, and each coach replies with one click. It has a front desk screen with a list of coaches, online dots and replies, a coach screen with reply buttons, a countdown timer and a ready status, plus demo controls that fast-forward time. Looks like a clean status board in pink, teal and claret.">
+<link rel="icon" id="fav" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--card:light-dark(#fff,#2a201c);--ink:light-dark(#1a1817,#f6ece8);--mute:light-dark(#6b5f5a,#b9aaa4);--line:light-dark(#f3d0c7,#43362f);--teal:light-dark(#0d7680,#4cc0c9);--claret:light-dark(#990f3d,#ff86a6);--amber:light-dark(#7a4d00,#f2b552);--amberbg:light-dark(#ffefcf,#3a2c12);--on:light-dark(#fff,#140f0d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.1;margin:0}
+p{margin:0}
+.mute{color:var(--mute)}
+.small{font-size:14px;color:var(--mute)}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--ink);color:var(--bg);cursor:pointer}
+input,select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding:12px max(4vw,16px);background:var(--card);border-bottom:1.5px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:24px;color:var(--ink);text-decoration:none}
+.brand i{width:14px;height:14px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 5px color-mix(in srgb,var(--teal) 22%,transparent)}
+.brand small{font-weight:600;font-size:14px;color:var(--mute)}
+nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:600}
+nav a[aria-current]{background:var(--ink);color:var(--bg)}
+nav label{display:flex;gap:6px;align-items:center;font-weight:600;padding-left:6px}
+.alerts{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:14px}
+.alerts button{background:var(--teal);color:var(--on)}
+</style>
+<header>
+  <a class="brand" href="#presenter"><i></i>Ping Me <small>Demo</small></a>
+  <nav aria-label="Screens">
+    <a href="#presenter" id="n-presenter">Presenter view</a>
+    <a href="#fd" id="n-fd">Front desk</a>
+    <label for="navcoach">Coach
+      <select id="navcoach">
+        <option value="">Pick a coach</option>
+        <option value="1">Jordan Lee</option><option value="2">Priya Shah</option><option value="3">Marcus Cole</option><option value="4">Elena Novak</option><option value="5">Sam Ortiz</option>
+      </select>
+    </label>
+  </nav>
+  <div class="alerts"><button id="alertsBtn" type="button">Turn on alerts</button><span id="alertsStat" class="mute"></span></div>
+</header>
+
+<style>
+main{padding:clamp(16px,3vw,32px) max(4vw,16px);max-width:1400px;margin:0 auto}
+.pres{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:1000px){.pres{grid-template-columns:minmax(0,1fr)}}
+.pl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:600;color:var(--mute);margin-bottom:8px;min-height:44px}
+.panel{background:var(--card);border-radius:18px;padding:clamp(16px,2.4vw,28px);box-shadow:0 1px 0 var(--line),0 12px 32px -18px rgb(80 20 20 / .35);container-type:inline-size}
+.phead{margin-bottom:14px}
+.phead h2,.chead h2{font-size:clamp(28px,3.4vw,40px)}
+.phead p{margin-top:6px}
+#rows{list-style:none;margin:0;padding:0}
+.row{display:grid;grid-template-columns:minmax(140px,190px) minmax(0,1fr) minmax(220px,280px);gap:8px 18px;align-items:start;padding:14px 0;border-top:1.5px solid var(--line)}
+@container (max-width:680px){.row{grid-template-columns:minmax(0,1fr)}}
+.who{display:flex;gap:10px;align-items:flex-start}
+.who small{display:block;font-size:13px;color:var(--mute)}
+.dot{flex:none;width:14px;height:14px;margin-top:5px;border-radius:50%;background:#a49893}
+.dot.on{background:#1f9d55;box-shadow:0 0 0 4px rgb(31 157 85 / .2)}
+.st{display:grid;gap:4px}
+.line{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.stu{font-size:18px}
+.exp{font-size:13px;color:var(--mute)}
+.walk{color:var(--claret)}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:99px;font-weight:600;font-size:14px}
+.yes{background:var(--teal);color:var(--on)}.no,.warn{background:var(--claret);color:var(--on)}
+.soon{background:var(--amberbg);color:var(--amber)}.wait{background:var(--line);color:var(--ink)}.ready{background:var(--ink);color:var(--bg)}
+.sm{min-height:36px;padding:0 12px;font-size:14px}
+.pf{display:flex;gap:6px}
+.pf input{flex:1;width:100%}
+.pf button{background:var(--teal);color:var(--on)}
+.err{grid-column:1/-1;color:var(--claret);font-size:14px;font-weight:600}
+.err:empty{display:none}
+.chead{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;justify-content:space-between;margin-bottom:14px}
+#cbody{display:grid;gap:14px}
+.card{border:1.5px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:10px;justify-items:start}
+.kick{font-weight:600;font-size:15px}
+.card h3{font-size:26px}
+.card.alert{background:var(--claret);color:var(--on);border-color:transparent}
+.card.alert .mute,.card.alert .small{color:inherit;opacity:.85}
+.card.timer{background:var(--amberbg);border-color:transparent}
+.card.timer .kick{color:var(--amber)}
+.card.ready{background:var(--ink);color:var(--bg);border-color:transparent}
+.card.ready .mute{color:inherit;opacity:.8}
+.card.empty{border-style:dashed}
+.big{font-size:clamp(52px,9cqi,76px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.btns,.chips{display:flex;flex-wrap:wrap;gap:8px}
+.b-yes{background:var(--teal);color:var(--on)}
+.b-no{background:var(--card);color:var(--claret)}
+.b-omw{background:var(--card);color:var(--ink)}
+.card.timer .b-omw{background:var(--ink);color:var(--bg)}
+.chips button{min-width:64px;background:rgb(255 255 255 / .14);color:inherit;border:1.5px solid rgb(255 255 255 / .55)}
+.ghost{background:transparent;color:inherit;border:1.5px solid currentColor}
+.lbl{font-weight:600;margin-top:4px}
+.hint{background:var(--amberbg);color:var(--amber);border-radius:12px;padding:10px 14px;font-weight:600;font-size:15px}
+</style>
+<main>
+  <section id="v-presenter" hidden>
+    <div class="pres">
+      <div><p class="pl">Front desk computer</p><div class="fdmount"></div></div>
+      <div><p class="pl"><label for="prescoach">Coach's computer</label>
+        <select id="prescoach">
+          <option value="1">Jordan Lee</option><option value="2">Priya Shah</option><option value="3" selected>Marcus Cole</option><option value="4">Elena Novak</option><option value="5">Sam Ortiz</option>
+        </select></p><div class="coachmount"></div></div>
+    </div>
+  </section>
+  <section id="v-fd" hidden>
+    <div class="fdmount">
+      <div id="fd" class="panel">
+        <div class="phead"><h2>Coaches</h2><p class="mute">Type the student's first name, then ping. Replies show here.</p></div>
+        <ul id="rows"></ul>
+      </div>
+    </div>
+  </section>
+  <section id="v-coach" hidden>
+    <div class="coachmount">
+      <div id="coach" class="panel">
+        <div class="chead"><h2 id="cname">Coach</h2><span class="small">Connected · the front desk sees you online</span></div>
+        <div id="cbody"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<style>
+.demo{background:var(--ink);color:var(--bg);padding:20px max(4vw,16px);display:grid;gap:10px}
+.demo .dc{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.demo button{background:var(--bg);color:var(--ink)}
+.demo label{display:flex;gap:8px;align-items:center;min-height:44px}
+.demo input{min-height:0;width:20px;height:20px}
+.demo .small{color:inherit;opacity:.75;max-width:80ch}
+#clock{font-variant-numeric:tabular-nums}
+#toasts{position:fixed;top:12px;right:12px;width:min(340px,calc(100vw - 24px));z-index:50;display:grid;gap:8px}
+.toast{background:var(--ink);color:var(--bg);padding:12px 14px;border-radius:12px;box-shadow:0 10px 30px -10px rgb(0 0 0 / .5);cursor:pointer}
+.toast small{display:block;opacity:.75;font-size:13px}
+</style>
+<section class="demo" aria-label="Demo controls">
+  <p><b>Demo controls</b> · not part of Ping Me itself</p>
+  <div class="dc">
+    <span>Demo clock <b id="clock"></b></span>
+    <button type="button" data-act="ff" data-m="1">+1 min</button>
+    <button type="button" data-act="ff" data-m="5">+5 min</button>
+    <button type="button" data-act="ff" data-m="10">+10 min</button>
+    <label><input type="checkbox" id="simon"> Treat all coaches as online</label>
+    <button type="button" data-act="reset">Reset to sample</button>
+    <button type="button" data-act="clear">Clear everything</button>
+  </div>
+  <p class="small">Sample names, made up. Pings travel only between tabs of this browser on this computer. To test with two tabs, open this page twice and choose Front desk in one and a coach in the other. Turn off "Treat all coaches as online" to see the real online dots.</p>
+</section>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+{
+/* ---------- Setup: coaches and time rules (from the requirements doc) ---------- */
+const COACHES=[[1,'Jordan Lee'],[2,'Priya Shah'],[3,'Marcus Cole'],[4,'Elena Novak'],[5,'Sam Ortiz']].map(([id,name])=>({id,name}));
+const MIN=60000, EXPIRE=30*MIN, RENOTIFY=2*MIN, WALK=3*MIN, ONLINE_MS=90000;
+const KEY='pingme-demo-v1', HB='pingme-hb-';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nameOf=id=>COACHES.find(c=>c.id==id).name;
+const rid=()=>Math.random().toString(36).slice(2,10);
+const label=r=>({avail:'Available',unav:'Unavailable',omw:'On my way',in:'Available in '+r.min+' min'})[r.type];
+let S, prev=null, view='', presCoach=3;
+const editing={};
+/* Demo clock = real clock + fast-forward offset, shared by every tab. */
+const now=()=>Date.now()+(S?S.skew:0);
+const fmt=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+
+/* ---------- The fake "server": one shared state object ----------
+   In the pilot this lives on a real server. Here it is saved in localStorage
+   and broadcast to the other tabs of this browser with BroadcastChannel. */
+function blank(){const o={v:1,skew:0,simOnline:true,c:{}};COACHES.forEach(k=>o.c[k.id]={ping:null,ready:null});return o}
+function sample(){const o=blank(),t=Date.now();
+  o.c[1].ping={id:rid(),student:'Maya',sentAt:t-3*MIN,renotified:true,reply:{type:'in',min:5,at:t-2.5*MIN,endsAt:t+2.5*MIN}};
+  o.c[2].ready=t-4*MIN;
+  o.c[3].ping={id:rid(),student:'Leo',sentAt:t-40000,renotified:false,reply:null};
+  o.c[4].ping={id:rid(),student:'Ava',sentAt:t-6*MIN,renotified:false,reply:{type:'avail',at:t-5*MIN}};
+  return o}
+function load(){try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&o.v===1&&o.c)return o}catch(e){}return sample()}
+S=load();
+let bc=null;try{bc=new BroadcastChannel('pingme-demo')}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{bc&&bc.postMessage({s:S})}catch(e){}changed()}
+
+/* ---------- Online dots: each open coach page sends a heartbeat ---------- */
+const hb={};
+try{for(const k of COACHES){const v=+localStorage.getItem(HB+k.id);if(v)hb[k.id]=v}}catch(e){}
+function beat(id,t){hb[id]=t;try{t?localStorage.setItem(HB+id,t):localStorage.removeItem(HB+id)}catch(e){}try{bc&&bc.postMessage({hb:id,t})}catch(e){}}
+const online=id=>S.simOnline||(hb[id]&&Date.now()-hb[id]<ONLINE_MS);
+if(bc)bc.onmessage=e=>{const d=e.data||{};if(d.s){S=d.s;changed()}else if(d.hb){hb[d.hb]=d.t;renderAll()}};
+addEventListener('storage',e=>{
+  if(e.key===KEY&&e.newValue){try{S=JSON.parse(e.newValue);changed()}catch(_){}}
+  else if(e.key&&e.key.startsWith(HB)){hb[e.key.slice(HB.length)]=+e.newValue||0;renderAll()}});
+
+/* ---------- Which roles this tab plays ---------- */
+const coachIds=()=>view==='presenter'?[presCoach]:view.startsWith('coach-')?[+view.slice(6)]:[];
+const isFd=()=>view==='presenter'||view==='fd';
+
+/* ---------- Alerts: sound, pop-up, in-page toast, tab signals ---------- */
+let ac=null;
+function unlock(){
+  try{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(A)ac=new A()}
+    if(ac&&ac.state!=='running')ac.resume().then(()=>{alertStat();renderAll()},()=>{})}catch(e){}
+  alertStat()}
+addEventListener('pointerdown',unlock,true);addEventListener('keydown',unlock,true);
+const soundOn=()=>!!(ac&&ac.state==='running');
+function chime(){if(!soundOn())return;const t=ac.currentTime;
+  [[880,0],[1320,.18]].forEach(([f,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;
+    g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.3,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.35);
+    o.connect(g).connect(ac.destination);o.start(t+d);o.stop(t+d+.4)})}
+let framed=false;try{framed=window.top!==window}catch(e){framed=true}
+function popState(){
+  if(!('Notification' in window)||!window.isSecureContext)return 'none';
+  if(framed&&Notification.permission!=='granted')return 'framed';
+  return Notification.permission}
+function alertStat(){
+  const p=popState();
+  const pt={granted:'pop-ups on',denied:'pop-ups blocked in browser settings',default:'pop-ups not allowed yet',framed:'pop-ups need the hosted copy',none:'pop-ups not available here'}[p];
+  $('#alertsStat').textContent=(soundOn()?'Sound on':'Sound off until you click the page')+' · '+pt;
+  $('#alertsBtn').hidden=soundOn()&&p!=='default'}
+$('#alertsBtn').addEventListener('click',()=>{unlock();
+  if(popState()==='default'){try{Notification.requestPermission().then(alertStat,alertStat)}catch(e){}}
+  setTimeout(chime,50)});
+function toast(who,body){const d=document.createElement('div');d.className='toast';
+  d.innerHTML=`<small>${esc(who)}</small><b>${esc(body)}</b>`;d.onclick=()=>d.remove();
+  $('#toasts').prepend(d);setTimeout(()=>d.remove(),8000)}
+let fdSeen=true;
+const seen=()=>{fdSeen=true};
+addEventListener('focus',seen);addEventListener('pointerdown',seen);
+/* Pop-ups never carry the student's name. */
+function notify(role,who,body,tag){
+  chime();toast(who,body);
+  if(role==='fd'&&!document.hasFocus())fdSeen=false;
+  if(popState()==='granted'&&!document.hasFocus()){
+    try{const n=new Notification('Ping Me',{body,tag,renotify:true});n.onclick=()=>{focus();n.close()}}catch(e){}}}
+function coachAttn(id){const p=S.c[id].ping;if(!p)return false;if(!p.reply)return true;
+  const r=p.reply;return r.type==='in'&&now()>=r.endsAt&&!r.ackC}
+let flip=false,favOn=null;
+function setFav(on){if(favOn===on)return;favOn=on;
+  try{const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');
+    x.fillStyle='#0d7680';x.beginPath();x.arc(16,16,14,0,7);x.fill();
+    x.fillStyle='#fff';x.font='bold 18px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('P',16,17);
+    if(on){x.fillStyle='#990f3d';x.beginPath();x.arc(25,7,7,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=2;x.stroke()}
+    $('#fav').href=c.toDataURL()}catch(e){}}
+function signals(){
+  const ca=coachIds().some(coachAttn),fa=isFd()&&!fdSeen,on=ca||fa;flip=!flip;
+  const base=view==='fd'?'Ping Me · Front desk':view==='presenter'?'Ping Me · Demo':'Ping Me · '+nameOf(coachIds()[0]);
+  document.title=on&&flip?(ca?'(!) Your student is here':'(!) New reply'):base;
+  setFav(on);
+  try{if('setAppBadge' in navigator)(on?navigator.setAppBadge(1):navigator.clearAppBadge()).catch(()=>{})}catch(e){}}
+
+/* ---------- Spot new events by comparing the state before and after a change ---------- */
+function detect(){
+  if(!prev)return;
+  for(const id of coachIds()){const p=S.c[id].ping,q=prev.c[id]&&prev.c[id].ping;
+    if(p&&!p.reply&&(!q||q.id!==p.id))notify('coach',nameOf(id)+"'s screen",'Your student is here.','c'+id)}
+  if(isFd())for(const k of COACHES){const p=S.c[k.id].ping;if(!p||!p.reply)continue;
+    const q=prev.c[k.id]&&prev.c[k.id].ping,qr=q&&q.id===p.id?q.reply:null;
+    if(!qr||qr.at!==p.reply.at)notify('fd','Front desk',k.name+': '+label(p.reply),'f'+k.id)}}
+function changed(){detect();prev=JSON.parse(JSON.stringify(S));$('#simon').checked=!!S.simOnline;renderAll()}
+
+/* ---------- Rendering ---------- */
+function put(el,h){if(el._h!==h){el._h=h;el.innerHTML=h}}
+function live(){const t=now();
+  document.querySelectorAll('[data-since]').forEach(e=>{const m=Math.floor((t-e.dataset.since)/MIN);e.textContent=m<1?'under 1 min':m+' min'});
+  document.querySelectorAll('[data-end]').forEach(e=>{const s=Math.max(0,Math.ceil((e.dataset.end-t)/1000));e.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')})}
+function renderFd(){const t=now();
+  for(const k of COACHES){const row=$('#row-'+k.id),c=S.c[k.id],on=online(k.id),p=c.ping;
+    row.querySelector('.dot').className='dot'+(on?' on':'');
+    row.querySelector('.on-t').textContent=on?'Online':'Offline';
+    let h='';
+    if(c.ready)h+=`<div class="line"><span class="pill ready">Ready for a student</span><span class="mute">since ${fmt(c.ready)}</span><button type="button" class="sm" data-act="sent" data-c="${k.id}">Student sent</button></div>`;
+    if(p){let s;
+      if(!p.reply){const m=t-p.sentAt;
+        if(!on)s=`<span class="pill warn">Coach offline</span><b class="walk">Check in person</b>`;
+        else if(m>=WALK)s=`<span class="pill warn">No reply</span><b class="walk">Check in person</b>`;
+        else if(m>=RENOTIFY)s=`<span class="pill wait">No reply · <span data-since="${p.sentAt}"></span></span><span class="mute">${p.renotified?'coach re-notified':''}</span>`;
+        else s=`<span class="pill wait">Waiting · <span data-since="${p.sentAt}"></span></span>`}
+      else{const r=p.reply;
+        if(r.type==='in'&&t<r.endsAt)s=`<span class="pill soon">Available in ${r.min} min</span><span class="mute"><span data-end="${r.endsAt}"></span> left</span>`;
+        else if(r.type==='in')s=`<span class="pill yes">Timer ended · available now</span>`;
+        else s=`<span class="pill ${r.type==='unav'?'no':'yes'}">${label(r)}</span><span class="mute">at ${fmt(r.at)}${r.early?' · stopped timer early':''}</span>`}
+      h+=`<div class="line"><b class="stu">${esc(p.student)}</b><span class="mute">pinged ${fmt(p.sentAt)}</span></div><div class="line">${s}</div><p class="exp">Clears at ${fmt(p.sentAt+EXPIRE)}</p>`}
+    else if(!c.ready)h=`<p class="mute">No active ping</p>`;
+    put(row.querySelector('.st'),h)}}
+function renderCoach(){const ids=coachIds();if(!ids.length)return;
+  const id=ids[0],c=S.c[id],p=c.ping,t=now();let h='';
+  $('#cname').textContent=nameOf(id);
+  if(!soundOn())h+=`<p class="hint">Click anywhere on this page once so it can play sounds.</p>`;
+  if(!p)h+=`<div class="card empty"><p class="kick">Pings</p><h3>No ping right now</h3><p class="mute">When the front desk pings you, it shows here with a sound and a pop-up.</p></div>`;
+  else{const r=p.reply;
+    if(!r||editing[id])h+=`<div class="card alert"><p class="kick">Your student is here</p><h3 class="stu">${esc(p.student)}</h3><p class="mute">Pinged ${fmt(p.sentAt)}${p.renotified?' · reminder sent':''}</p>
+      <div class="btns"><button type="button" class="b-yes" data-act="reply" data-t="avail" data-c="${id}">Available</button><button type="button" class="b-no" data-act="reply" data-t="unav" data-c="${id}">Unavailable</button><button type="button" class="b-omw" data-act="reply" data-t="omw" data-c="${id}">On my way</button></div>
+      <p class="lbl">Available in</p><div class="chips">${[2,3,4,5,6,7,8,9,10].map(m=>`<button type="button" data-act="reply" data-t="in" data-m="${m}" data-c="${id}">${m} min</button>`).join('')}</div>
+      ${editing[id]&&r?`<button type="button" class="ghost" data-act="noedit" data-c="${id}">Keep my reply</button>`:''}</div>`;
+    else if(r.type==='in'&&t<r.endsAt)h+=`<div class="card timer"><p class="kick">Available in ${r.min} min</p><p class="big" data-end="${r.endsAt}"></p><p class="mute">${esc(p.student)} · the front desk sees your countdown</p><button type="button" class="b-omw" data-act="stop" data-c="${id}">I'm ready now</button><p class="small">Stops the timer and sends "On my way" to the front desk.</p></div>`;
+    else if(r.type==='in'&&!r.ackC)h+=`<div class="card alert"><p class="kick">Time's up</p><h3 class="stu">${esc(p.student)} is waiting</h3><button type="button" class="b-omw" data-act="ack" data-c="${id}">Got it</button></div>`;
+    else h+=`<div class="card"><p class="kick">You replied</p><h3>${label(r)}${r.type==='in'?' (timer ended)':''}</h3><p class="mute">${esc(p.student)} · ${fmt(r.at)}</p><button type="button" class="ghost" data-act="edit" data-c="${id}">Change reply</button></div>`}
+  h+=c.ready
+    ?`<div class="card ready"><p class="kick">Your status</p><h3>Ready for a student</h3><p class="mute">Since ${fmt(c.ready)}. The front desk clears it when they send someone. It also clears after 30 min.</p><button type="button" class="ghost" data-act="unready" data-c="${id}">Clear</button></div>`
+    :`<div class="card"><p class="kick">Your status</p><p>Free and nobody has pinged you? Tell the front desk.</p><button type="button" class="b-yes" data-act="ready" data-c="${id}">I'm ready for a student</button></div>`;
+  put($('#cbody'),h)}
+function renderAll(){renderFd();renderCoach();live();
+  $('#clock').textContent=fmt(now())+(S.skew?' (+'+Math.round(S.skew/MIN)+' min)':'')}
+
+/* ---------- The 1-second tick: timers are worked out from saved timestamps ---------- */
+function tick(){const t=now();let dirty=false;
+  for(const k of COACHES){const c=S.c[k.id];
+    if(c.ping&&t-c.ping.sentAt>=EXPIRE){c.ping=null;editing[k.id]=false;dirty=true}
+    if(c.ready&&t-c.ready>=EXPIRE){c.ready=null;dirty=true}}
+  for(const id of coachIds()){const p=S.c[id].ping;if(!p)continue;
+    if(!p.reply&&t-p.sentAt>=RENOTIFY&&!p.renotified){p.renotified=true;dirty=true;notify('coach',nameOf(id)+"'s screen",'Reminder: your student is here.','c'+id)}
+    const r=p.reply;
+    if(r&&r.type==='in'&&t>=r.endsAt&&!r.endC){r.endC=true;dirty=true;notify('coach',nameOf(id)+"'s screen","Time's up. Your student is waiting.",'c'+id)}}
+  if(isFd())for(const k of COACHES){const p=S.c[k.id].ping,r=p&&p.reply;
+    if(r&&r.type==='in'&&t>=r.endsAt&&!r.endF){r.endF=true;dirty=true;notify('fd','Front desk',k.name+': timer ended, available now','f'+k.id)}}
+  if(dirty)save();else renderAll();
+  signals()}
+
+/* ---------- Buttons and forms ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;
+  const a=b.dataset.act,id=+b.dataset.c,c=S.c[id],t=now();
+  switch(a){
+    case 'reply':{if(!c.ping)return;const ty=b.dataset.t,m=+b.dataset.m;
+      c.ping.reply=ty==='in'?{type:'in',min:m,at:t,endsAt:t+m*MIN}:{type:ty,at:t};editing[id]=false;break}
+    case 'stop':if(c.ping)c.ping.reply={type:'omw',at:t,early:true};break;
+    case 'ack':if(c.ping&&c.ping.reply)c.ping.reply.ackC=true;break;
+    case 'edit':editing[id]=true;renderAll();return;
+    case 'noedit':editing[id]=false;renderAll();return;
+    case 'ready':c.ready=t;break;
+    case 'unready':case 'sent':c.ready=null;break; /* "Student sent" clears silently */
+    case 'ff':S.skew+=(+b.dataset.m)*MIN;break;
+    case 'reset':{const k=S.simOnline;S=sample();S.simOnline=k;prev=null;for(const i in editing)editing[i]=false;break}
+    case 'clear':{const k=S.simOnline;S=blank();S.simOnline=k;prev=null;for(const i in editing)editing[i]=false;break}
+    default:return}
+  save()});
+$('#rows').innerHTML=COACHES.map(k=>`<li class="row" id="row-${k.id}"><div class="who"><span class="dot"></span><div><b>${k.name}</b><small class="on-t"></small></div></div><div class="st"></div><form class="pf" data-c="${k.id}"><input id="nm-${k.id}" placeholder="Student first name" maxlength="30" autocomplete="off" aria-label="Student first name for ${k.name}"><button>Ping</button></form><p class="err"></p></li>`).join('');
+$('#rows').addEventListener('submit',e=>{e.preventDefault();
+  const f=e.target,id=+f.dataset.c,inp=f.querySelector('input'),n=inp.value.trim(),err=f.parentNode.querySelector('.err');
+  if(!n){err.textContent="Type the student's first name first.";inp.focus();return}
+  err.textContent='';
+  /* One active ping per coach: a new ping replaces the old one. */
+  S.c[id].ping={id:rid(),student:n,sentAt:now(),renotified:false,reply:null};editing[id]=false;inp.value='';save()});
+$('#simon').addEventListener('change',e=>{S.simOnline=e.target.checked;save()});
+
+/* ---------- Screens (routing on the #hash) ---------- */
+const fdEl=$('#fd'),coachEl=$('#coach');
+function route(){
+  let h=location.hash.slice(1);if(!/^(presenter|fd|coach-[1-5])$/.test(h))h='presenter';
+  const old=coachIds();view=h;const ids=coachIds();
+  old.forEach(id=>{if(!ids.includes(id))beat(id,0)});
+  $('#v-presenter').hidden=view!=='presenter';$('#v-fd').hidden=view!=='fd';$('#v-coach').hidden=!view.startsWith('coach-');
+  if(view==='presenter'){$('#v-presenter .fdmount').append(fdEl);$('#v-presenter .coachmount').append(coachEl)}
+  else if(view==='fd')$('#v-fd .fdmount').append(fdEl);
+  else $('#v-coach .coachmount').append(coachEl);
+  $('#n-presenter').toggleAttribute('aria-current',view==='presenter');
+  $('#n-fd').toggleAttribute('aria-current',view==='fd');
+  $('#navcoach').value=view.startsWith('coach-')?view.slice(6):'';
+  ids.forEach(id=>beat(id,Date.now()));
+  renderAll();signals()}
+$('#navcoach').addEventListener('change',e=>{if(e.target.value)location.hash='coach-'+e.target.value});
+$('#prescoach').addEventListener('change',e=>{beat(presCoach,0);presCoach=+e.target.value;beat(presCoach,Date.now());renderAll()});
+addEventListener('hashchange',route);
+addEventListener('pagehide',()=>coachIds().forEach(id=>beat(id,0)));
+addEventListener('pageshow',()=>coachIds().forEach(id=>beat(id,Date.now())));
+
+/* ---------- Start ---------- */
+try{if(!localStorage.getItem(KEY))localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+prev=JSON.parse(JSON.stringify(S));
+$('#simon').checked=!!S.simOnline;
+route();alertStat();
+setInterval(tick,1000);
+setInterval(()=>coachIds().forEach(id=>beat(id,Date.now())),5000);
+}
+</script>
+</body>
+</html>
