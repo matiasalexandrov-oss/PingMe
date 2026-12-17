@@ -40,7 +40,7 @@ nav label{display:flex;gap:6px;align-items:center;font-weight:600;padding-left:6
 .alerts button{background:var(--teal);color:var(--on)}
 </style>
 <header>
-  <a class="brand" href="#presenter"><i></i>Ping Me <small>Demo v6</small></a>
+  <a class="brand" href="#presenter"><i></i>Ping Me <small>Demo v7</small></a>
   <nav aria-label="Screens">
     <a href="#presenter" id="n-presenter">Presenter view</a>
     <a href="#fd" id="n-fd">Front desk</a>
@@ -267,7 +267,9 @@ function signals(){
 function detect(){
   if(!prev)return;
   for(const id of coachIds()){const p=S.c[id].ping,q=prev.c[id]&&prev.c[id].ping;
-    if(p&&!p.reply&&(!q||q.id!==p.id))notify('coach',nameOf(id)+"'s screen",'Your student is here.','c'+id)}
+    if(p&&!p.reply&&(!q||q.id!==p.id))notify('coach',nameOf(id)+"'s screen",'Your student is here.','c'+id);
+    /* FD pressed Student sent on "Ready for a student": full alert for the coach */
+    const w=S.c[id].withAny;if(w&&(!prev.c[id]||prev.c[id].withAny!==w))notify('coach',nameOf(id)+"'s screen",'A student is on the way to you.','c'+id)}
   if(isFd())for(const k of COACHES){const p=S.c[k.id].ping;if(!p||!p.reply)continue;
     const q=prev.c[k.id]&&prev.c[k.id].ping,qr=q&&q.id===p.id?q.reply:null;
     if(!qr||qr.at!==p.reply.at)notify('fd','Front desk',k.name+': '+label(p.reply),'f'+k.id);
@@ -286,6 +288,7 @@ function renderFd(){const t=now();
     row.querySelector('.on-t').textContent=on?'Online':'Offline';
     let h='';
     if(c.ready)h+=`<div class="line"><span class="pill ready">Ready for a student</span><span class="mute">since ${fmt(c.ready)}</span><button type="button" class="sm" data-act="sent" data-c="${k.id}">Student sent</button></div>`;
+    if(c.withAny)h+=`<div class="line"><span class="pill ready">With a student</span><span class="mute">sent ${fmt(c.withAny)}</span></div>`;
     if(p){let s;
       if(!p.reply){const m=t-p.sentAt;
         if(!on)s=`<span class="pill warn">Coach offline</span><b class="walk">Check in person</b>`;
@@ -303,7 +306,7 @@ function renderFd(){const t=now();
         else s=`<span class="pill no">Unavailable</span><span class="mute">at ${fmt(r.at)}</span>`}
       h+=`<div class="line"><b class="stu">${esc(p.student)}</b><span class="mute">pinged ${fmt(p.sentAt)}</span></div><div class="line">${s}</div><p class="exp">Clears at ${fmt(p.sentAt+EXPIRE)}</p>`}
     else if(c.done)h+=`<div class="line"><span class="pill wait">Session done</span><span class="mute">at ${fmt(c.done)}</span></div>`;
-    else if(!c.ready)h=`<p class="mute">No active ping</p>`;
+    else if(!c.ready&&!c.withAny)h=`<p class="mute">No active ping</p>`;
     put(row.querySelector('.st'),h)}}
 function renderCoach(){const ids=coachIds();if(!ids.length)return;
   const id=ids[0],c=S.c[id],p=c.ping,t=now();let h='';
@@ -322,7 +325,9 @@ function renderCoach(){const ids=coachIds();if(!ids.length)return;
       /* "Done" ends the session early; it's the main button once the student is with the coach */
       const withNow=p.withAt||r.type==='omw',doneBtn=r.type==='unav'?'':`<button type="button" class="${withNow?'b-yes':'ghost'}" data-act="done" data-c="${id}">Done with ${esc(p.student)}</button>`;
       h+=`<div class="card"><p class="kick">You replied</p><h3>${label(r)}${r.type==='in'?' (timer ended)':''}</h3><p class="mute">${esc(p.student)} · ${fmt(r.at)}${note}</p><div class="btns">${sendBtn}${doneBtn}<button type="button" class="ghost" data-act="edit" data-c="${id}">Change reply</button></div>${withNow?'<p class="small">Press Done when the meeting ends, so the front desk knows.</p>':''}</div>`}}
-  h+=c.ready
+  h+=c.withAny
+    ?`<div class="card ready"><p class="kick">Your status</p><h3>With a student</h3><p class="mute">The front desk sent them at ${fmt(c.withAny)}. Press Done when the meeting ends. It also clears after 30 min.</p><button type="button" class="ghost" data-act="donewith" data-c="${id}">Done with student</button></div>`
+    :c.ready
     ?`<div class="card ready"><p class="kick">Your status</p><h3>Ready for a student</h3><p class="mute">Since ${fmt(c.ready)}. The front desk clears it when they send someone. It also clears after 30 min.</p><button type="button" class="ghost" data-act="unready" data-c="${id}">Clear</button></div>`
     :`<div class="card"><p class="kick">Your status</p><p>Free and nobody has pinged you? Tell the front desk.</p><button type="button" class="b-yes" data-act="ready" data-c="${id}">I'm ready for a student</button></div>`;
   put($('#cbody'),h)}
@@ -334,6 +339,7 @@ function tick(){const t=now();let dirty=false;
   for(const k of COACHES){const c=S.c[k.id];
     if(c.ping&&t-c.ping.sentAt>=EXPIRE){c.ping=null;editing[k.id]=false;dirty=true}
     if(c.ready&&t-c.ready>=EXPIRE){c.ready=null;dirty=true}
+    if(c.withAny&&t-c.withAny>=EXPIRE){c.withAny=null;dirty=true}
     if(c.done&&t-c.done>=EXPIRE){c.done=null;dirty=true}}
   for(const id of coachIds()){const p=S.c[id].ping;if(!p)continue;
     if(!p.reply&&t-p.sentAt>=RENOTIFY&&!p.renotified){p.renotified=true;dirty=true;notify('coach',nameOf(id)+"'s screen",'Reminder: your student is here.','c'+id)}
@@ -357,7 +363,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
     case 'edit':editing[id]=true;renderAll();return;
     case 'noedit':editing[id]=false;renderAll();return;
     case 'ready':c.ready=t;c.done=null;break;
-    case 'unready':case 'sent':c.ready=null;break; /* "Student sent" clears silently */
+    case 'unready':c.ready=null;break;
+    case 'sent':c.ready=null;c.withAny=t;c.done=null;break; /* Ready → "With a student"; the coach is alerted */
+    case 'donewith':c.withAny=null;c.done=t;break;
     case 'sentping':if(!c.ping)return;c.ping.withAt=t;if(c.ping.reply)c.ping.reply.ackC=true;break; /* silent: the coach gets no alert */
     case 'ff':{/* Demo only: stop 15 s before a countdown ends, so a jump can't skip the 10-second warning */
       let jump=(+b.dataset.m)*MIN,who=null;const t0=now();
