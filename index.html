@@ -40,7 +40,7 @@ nav label{display:flex;gap:6px;align-items:center;font-weight:600;padding-left:6
 .alerts button{background:var(--teal);color:var(--on)}
 </style>
 <header>
-  <a class="brand" href="#presenter"><i></i>Ping Me <small>Demo v7</small></a>
+  <a class="brand" href="#presenter"><i></i>Ping Me <small>Demo v8</small></a>
   <nav aria-label="Screens">
     <a href="#presenter" id="n-presenter">Presenter view</a>
     <a href="#fd" id="n-fd">Front desk</a>
@@ -381,11 +381,16 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   save()});
 $('#rows').innerHTML=COACHES.map(k=>`<li class="row" id="row-${k.id}"><div class="who"><span class="dot"></span><div><b>${k.name}</b><small class="on-t"></small></div></div><div class="st"></div><form class="pf" data-c="${k.id}"><input id="nm-${k.id}" placeholder="Student first name" maxlength="30" autocomplete="off" aria-label="Student first name for ${k.name}"><button>Ping</button></form><p class="err"></p></li>`).join('');
 $('#rows').addEventListener('submit',e=>{e.preventDefault();
-  const f=e.target,id=+f.dataset.c,inp=f.querySelector('input'),n=inp.value.trim(),err=f.parentNode.querySelector('.err');
+  const f=e.target,id=+f.dataset.c,inp=f.querySelector('input'),n=cap(inp.value.trim()),err=f.parentNode.querySelector('.err');
   if(!n){err.textContent="Type the student's first name first.";inp.focus();return}
   err.textContent='';
   /* One active ping per coach: a new ping replaces the old one. */
   S.c[id].ping={id:rid(),student:n,sentAt:now(),renotified:false,reply:null};S.c[id].done=null;editing[id]=false;inp.value='';save()});
+/* Auto-capitalize names while typing: "maya" → "Maya", "mary ann" → "Mary Ann", "o'brien" → "O'Brien".
+   Only first letters change, so "McKenzie" stays as typed. Same length, so the cursor stays put. */
+const cap=s=>s.replace(/(^|[\s\-'])(\p{Ll})/gu,(m,a,b)=>a+b.toUpperCase());
+$('#rows').addEventListener('input',e=>{const i=e.target;if(i.tagName!=='INPUT')return;
+  const v=cap(i.value);if(v!==i.value){const a=i.selectionStart,b=i.selectionEnd;i.value=v;i.setSelectionRange(a,b)}});
 $('#simon').addEventListener('change',e=>{S.simOnline=e.target.checked;save()});
 
 /* ---------- Screens (routing on the #hash) ---------- */
