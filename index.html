@@ -40,7 +40,7 @@ nav label{display:flex;gap:6px;align-items:center;font-weight:600;padding-left:6
 .alerts button{background:var(--teal);color:var(--on)}
 </style>
 <header>
-  <a class="brand" href="#presenter"><i></i>Ping Me <small>Demo v8</small></a>
+  <a class="brand" href="#presenter"><i></i>Ping Me <small>Demo v9</small></a>
   <nav aria-label="Screens">
     <a href="#presenter" id="n-presenter">Presenter view</a>
     <a href="#fd" id="n-fd">Front desk</a>
@@ -299,7 +299,7 @@ function renderFd(){const t=now();
         /* Where a reply ends up: "With [student]" — after Student sent, or right away for On my way */
         if(p.withAt)s=`<span class="pill ready">With ${esc(p.student)}</span><span class="mute">sent ${fmt(p.withAt)}</span>`;
         else if(p.sendReq)s=`<span class="pill yes">Send ${esc(p.student)}</span><span class="mute">coach asked at ${fmt(p.sendReq)}</span>${btn}`;
-        else if(r.type==='omw')s=`<span class="pill ready">With ${esc(p.student)}</span><span class="mute">coach on the way · ${fmt(r.at)}${r.early?' · stopped timer early':''}</span>`;
+        else if(r.type==='omw')s=`<span class="pill ready">With ${esc(p.student)}</span><span class="mute">coach on the way · ${fmt(r.at)}${r.early?' · stopped timer early':r.afterTimer?' · after timer':''}</span>`;
         else if(r.type==='in'&&t<r.endsAt)s=`<span class="pill soon">Available in ${r.min} min</span><span class="mute"><span data-end="${r.endsAt}"></span> left</span>`;
         else if(r.type==='in')s=`<span class="pill yes">Timer ended · available now</span>${btn}`;
         else if(r.type==='avail')s=`<span class="pill yes">Available</span><span class="mute">at ${fmt(r.at)}</span>${btn}`;
@@ -319,8 +319,8 @@ function renderCoach(){const ids=coachIds();if(!ids.length)return;
       <p class="lbl">Available in</p><div class="chips">${[2,3,4,5,6,7,8,9,10].map(m=>`<button type="button" data-act="reply" data-t="in" data-m="${m}" data-c="${id}">${m} min</button>`).join('')}</div>
       ${editing[id]&&r?`<button type="button" class="ghost" data-act="noedit" data-c="${id}">Keep my reply</button>`:''}</div>`;
     else if(r.type==='in'&&t<r.endsAt)h+=`<div class="card timer"><p class="kick">Available in ${r.min} min</p><p class="big" data-end="${r.endsAt}"></p><p class="mute">${esc(p.student)} · the front desk sees your countdown</p><button type="button" class="b-omw" data-act="stop" data-c="${id}">I'm ready now</button><p class="small">Stops the timer and sends "On my way" to the front desk.</p></div>`;
-    else if(r.type==='in'&&!r.ackC&&!p.withAt)h+=`<div class="card alert"><p class="kick">Time's up</p><h3 class="stu">${esc(p.student)} is waiting</h3><div class="btns"><button type="button" class="b-omw" data-act="sendreq" data-c="${id}">Send ${esc(p.student)}</button><button type="button" class="ghost" data-act="ack" data-c="${id}">Got it</button></div><p class="small">"Send" asks the front desk to send ${esc(p.student)} to your office.</p></div>`;
-    else{const sendBtn=r.type==='in'&&!p.sendReq&&!p.withAt?`<button type="button" class="b-yes" data-act="sendreq" data-c="${id}">Send ${esc(p.student)}</button>`:'';
+    else if(r.type==='in'&&!r.ackC&&!p.withAt)h+=`<div class="card alert"><p class="kick">Time's up</p><h3 class="stu">${esc(p.student)} is waiting</h3><div class="btns"><button type="button" class="b-omw" data-act="sendreq" data-c="${id}">Ready for ${esc(p.student)}</button><button type="button" class="b-omw" data-act="omwget" data-c="${id}">On my way to get ${esc(p.student)}</button></div><p class="small">"Ready" asks the front desk to send ${esc(p.student)} to your office. "On my way" tells them you're coming to the front.</p></div>`;
+    else{const sendBtn=r.type==='in'&&!p.sendReq&&!p.withAt?`<button type="button" class="b-yes" data-act="sendreq" data-c="${id}">Ready for ${esc(p.student)}</button>`:'';
       const note=p.withAt?' · front desk sent them at '+fmt(p.withAt):p.sendReq?' · you asked the front desk to send them at '+fmt(p.sendReq):'';
       /* "Done" ends the session early; it's the main button once the student is with the coach */
       const withNow=p.withAt||r.type==='omw',doneBtn=r.type==='unav'?'':`<button type="button" class="${withNow?'b-yes':'ghost'}" data-act="done" data-c="${id}">Done with ${esc(p.student)}</button>`;
@@ -374,6 +374,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
       S.skew+=jump;if(who)toast('Demo clock','Paused 15 seconds before '+who+"'s timer ends.");break}
     case 'testsound':unlock();setTimeout(chime,50);return;
     case 'done':if(!c.ping)return;c.ping=null;c.done=t;editing[id]=false;break; /* deletes the student's name; FD sees "Session done" */
+    case 'omwget':if(!c.ping)return;c.ping.reply={type:'omw',at:t,afterTimer:true};editing[id]=false;break; /* after the timer: same as On my way; FD is alerted */
     case 'sendreq':if(!c.ping)return;c.ping.sendReq=t;if(c.ping.reply)c.ping.reply.ackC=true;break;
     case 'reset':{const k=S.simOnline;S=sample();S.simOnline=k;prev=null;for(const i in editing)editing[i]=false;break}
     case 'clear':{const k=S.simOnline;S=blank();S.simOnline=k;prev=null;for(const i in editing)editing[i]=false;break}
