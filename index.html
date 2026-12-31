@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ping Me demo</title>
-<meta name="claude:search" content="A clickable demo of Ping Me, a small office app where the front desk pings academic coaches to ask whether they are ready for a student, and each coach replies with one click. It has a front desk screen with a list of coaches, online dots and colored status labels, a coach screen with reply buttons, a countdown timer and a ready status, plus demo controls that fast-forward time. Purple header with a gold line, white cards on a light grey page, serif headings.">
+<meta name="claude:search" content="A clickable demo of Ping Me, a small office app where the front desk pings academic coaches to ask whether they are ready for a student, and each coach replies with one click. It has a front desk screen with one column per coach, online dots and colored status blocks, a coach screen with reply buttons, a countdown timer and a ready status, plus demo controls that fast-forward time. Purple header with a gold line, white cards on a light grey page, serif headings.">
 <link rel="icon" id="fav" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,7 +32,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 
 <style>
 header{background:var(--purple);border-bottom:4px solid var(--gold);color:#fff}
-header .in{max-width:1400px;margin:0 auto;padding:14px 24px;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between}
+header .in{max-width:1500px;margin:0 auto;padding:14px clamp(12px,2vw,24px);display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between}
 .brand{display:flex;flex-direction:column;gap:2px;color:#fff;text-decoration:none}
 .brand h1{font-family:var(--serif);font-weight:700;font-size:32px;line-height:1}
 .brand span{font-size:14px;color:var(--lilac)}
@@ -46,7 +46,7 @@ nav select{border-color:#fff}
 </style>
 <header>
   <div class="in">
-    <a class="brand" href="#presenter"><h1>Ping Me</h1><span>Student Success Center · Demo v10</span></a>
+    <a class="brand" href="#presenter"><h1>Ping Me</h1><span>Student Success Center · Demo v11</span></a>
     <nav aria-label="Screens">
       <a href="#presenter" id="n-presenter">Presenter view</a>
       <a href="#fd" id="n-fd">Front desk</a>
@@ -62,27 +62,39 @@ nav select{border-color:#fff}
 </header>
 
 <style>
-main{max-width:1400px;margin:0 auto;padding:28px 24px}
-#v-fd,#v-coach{max-width:1200px;margin:0 auto}
+main{max-width:1500px;margin:0 auto;padding:28px clamp(12px,2vw,24px)}
+#v-fd,#v-coach{max-width:1500px;margin:0 auto}
 #v-coach{max-width:720px}
-.pres{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start}
+.pres{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:28px;align-items:start}
 @media(max-width:1050px){.pres{grid-template-columns:minmax(0,1fr)}}
 .pl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:700;color:var(--mute);margin-bottom:10px;min-height:44px}
 .title{font-family:var(--serif);font-weight:700;font-size:40px;line-height:1.05}
-/* Front desk */
+/* Front desk: one column per coach (design doc, "Front desk layout: columns").
+   One layout for full and split screen: columns shrink with the window and wrap below ~660px. */
 .fdhead{display:flex;flex-direction:column;gap:6px;margin-bottom:20px}
-#rows{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 24px;container-type:inline-size}
-.row{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;padding:18px 0;min-height:84px;border-top:1px solid var(--line)}
-.row:first-child{border-top:0}
-.who{flex:1 1 170px;display:flex;gap:12px;align-items:center}
-.who h3{font-size:18px;line-height:1.25}
+#fd{--cp:clamp(8px,1.1vw,14px);--cf:clamp(16px,1.45vw,18px)}
+#rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+/* subgrid lines up each column's three parts (name, name box + Ping, status) across columns,
+   so the name box and Ping sit at the same height even when a long name wraps */
+.col{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:0}
+.ch{min-height:78px;padding:8px var(--cp);border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center}
+.pf{align-self:start}
+.ch h3{font-size:var(--cf);line-height:1.25}
 .on-t{font-size:14px;color:var(--mute)}
 .dot{flex:none;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid #77717E}
 .dot.on{background:#1F6E34;border-color:#1F6E34}
-.st{flex:4 1 440px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
-.blk{flex:1 1 280px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
-.line{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
-.pill{display:inline-block;padding:5px 12px;border-radius:6px;font-weight:700;border:1px solid}
+.pf{padding:var(--cp);display:flex;flex-direction:column;gap:8px}
+.pf input{width:100%;padding:0 var(--cp)}
+.err{color:#8A4618;font-size:14px;font-weight:700}
+.err:empty{display:none}
+.st{flex:1 0 auto;padding:0 var(--cp) var(--cp);display:flex;flex-direction:column;gap:8px}
+.blks{min-height:170px;display:flex;flex-direction:column;gap:8px}
+.blk{flex:1 0 auto;padding:var(--cp);border:1px solid;border-radius:8px;display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
+.bt{font-size:var(--cf);line-height:1.25}
+.walk{font-weight:700}
+.bs{margin-top:auto;display:flex;flex-direction:column}
+.bs strong{font-size:var(--cf)}
+.bs span{font-size:14px}
 .p-send{background:#1F6E34;color:#fff;border-color:#1F6E34}
 .p-ready{background:#E4F1E6;color:#17552A;border-color:#1F6E34}
 .p-wait{background:#ECEAEE;color:#3F3B45;border-color:#8B8592}
@@ -90,14 +102,7 @@ main{max-width:1400px;margin:0 auto;padding:28px 24px}
 .p-walk{background:#8A4618;color:#fff;border-color:#8A4618}
 .p-with{background:#DFE8EC;color:#2C4452;border-color:#6B8998}
 .p-no{background:#3F3B45;color:#fff;border-color:#3F3B45}
-.note{color:var(--mute)}
-.walk{font-weight:700;color:#8A4618}
-.stl{font-size:14px;color:var(--mute)}
-.stl strong{font-size:16px;color:var(--ink)}
-.pf{flex:1 1 270px;display:flex;gap:8px}
-.pf input{flex:1 1 0;width:100%}
-.err{flex-basis:100%;color:#8A4618;font-size:14px;font-weight:700}
-.err:empty{display:none}
+.p-none{background:#F5F4F6;color:#55505C;border-color:#DDD9E1}
 .foot{margin-top:14px}
 /* Coach */
 .chead{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;justify-content:space-between;margin-bottom:18px}
@@ -296,36 +301,36 @@ function put(el,h){if(el._h!==h){el._h=h;el.innerHTML=h}}
 function live(){const t=now();
   document.querySelectorAll('[data-since]').forEach(e=>{const m=Math.floor((t-e.dataset.since)/MIN);e.textContent=m<1?'under 1 min':m+' min'});
   document.querySelectorAll('[data-end]').forEach(e=>{const s=Math.max(0,Math.ceil((e.dataset.end-t)/1000));e.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')})}
-/* One status block on a front desk row: a colored label (pill), a note, the student line and an optional button.
-   Colors follow the design doc's status table; every status also has words, so nobody relies on color alone. */
-function blk(pill,cls,note,stu,meta,btn,walk){
-  return `<div class="blk"><div class="line">${pill?`<span class="pill ${cls}">${pill}</span>`:''}${note?`<span class="${walk?'walk':'note'}">${note}</span>`:''}</div>${stu?`<span class="stl"><strong>${esc(stu)}</strong> · ${meta}</span>`:''}</div>${btn||''}`}
+/* One status block in a coach's column: filled in the status colors (design doc's status table).
+   Status and time at the top, the student's name and ping time at the bottom. Every status has words too. */
+function blk(title,cls,note,stu,meta,walk){
+  return `<div class="blk ${cls}">${title?`<strong class="bt">${title}</strong>`:''}${note?`<span${walk?' class="walk"':''}>${note}</span>`:''}${stu?`<div class="bs"><strong>${esc(stu)}</strong><span>${meta}</span></div>`:''}</div>`}
 function renderFd(){const t=now();
-  for(const k of COACHES){const row=$('#row-'+k.id),c=S.c[k.id],on=online(k.id),p=c.ping;
-    row.querySelector('.dot').className='dot'+(on?' on':'');
-    row.querySelector('.on-t').textContent=on?'Online':'Offline';
+  for(const k of COACHES){const col=$('#row-'+k.id),c=S.c[k.id],on=online(k.id),p=c.ping;
+    col.querySelector('.dot').className='dot'+(on?' on':'');
+    col.querySelector('.on-t').textContent=on?'Online':'Offline';
     const sent=act=>`<button type="button" class="primary" data-act="${act}" data-c="${k.id}">Student sent</button>`;
-    let h='';
-    if(c.ready)h+=blk('Ready for a student','p-ready','since '+fmt(c.ready),'','',sent('sent'));
+    let h='',btn='';
+    if(c.ready){h+=blk('Ready for a student','p-ready','since '+fmt(c.ready));btn=sent('sent')}
     if(c.withAny)h+=blk('With a student','p-with','sent '+fmt(c.withAny));
     if(p){const n=esc(p.student),since=`<span data-since="${p.sentAt}"></span>`;
       if(!p.reply){const m=t-p.sentAt,meta='pinged '+fmt(p.sentAt)+(p.renotified?', coach reminded':'');
-        if(!on)h+=blk('Coach offline','p-walk','Check in person',p.student,meta,'',true);
-        else if(m>=WALK)h+=blk('No reply · '+since,'p-walk','Check in person',p.student,meta,'',true);
+        if(!on)h+=blk('Coach offline','p-walk','Check in person',p.student,meta,true);
+        else if(m>=WALK)h+=blk('No reply · '+since,'p-walk','Check in person',p.student,meta,true);
         else if(m>=RENOTIFY)h+=blk('No reply · '+since,'p-walk','',p.student,meta);
         else h+=blk('Waiting · '+since,'p-wait','',p.student,meta)}
-      else{const r=p.reply,meta='pinged '+fmt(p.sentAt),b=sent('sentping');
+      else{const r=p.reply,meta='pinged '+fmt(p.sentAt);
         /* Where a reply ends up: "With [student]" — after Student sent, or right away for On my way */
         if(p.withAt)h+=blk('With '+n,'p-with','sent '+fmt(p.withAt),p.student,meta);
-        else if(p.sendReq)h+=blk('Send '+n,'p-send','coach asked at '+fmt(p.sendReq),p.student,meta,b);
+        else if(p.sendReq){h+=blk('Send '+n,'p-send','coach asked at '+fmt(p.sendReq),p.student,meta);btn=sent('sentping')}
         else if(r.type==='omw')h+=blk('With '+n,'p-with','coach on the way · '+fmt(r.at)+(r.early?' · stopped timer early':r.afterTimer?' · after the timer':''),p.student,meta);
         else if(r.type==='in'&&t<r.endsAt)h+=blk('Available in '+r.min+' min','p-soon',`<span data-end="${r.endsAt}"></span> left`,p.student,meta);
-        else if(r.type==='in')h+=blk('Timer ended · available now','p-send','',p.student,meta,b);
-        else if(r.type==='avail')h+=blk('Available','p-send','at '+fmt(r.at),p.student,meta,b);
+        else if(r.type==='in'){h+=blk('Timer ended · available now','p-send','',p.student,meta);btn=sent('sentping')}
+        else if(r.type==='avail'){h+=blk('Available','p-send','at '+fmt(r.at),p.student,meta);btn=sent('sentping')}
         else h+=blk('Unavailable','p-no','at '+fmt(r.at),p.student,meta)}}
-    else if(c.done)h+=blk('','','Last session done · '+fmt(c.done));
-    else if(!c.ready&&!c.withAny)h=blk('','','No active ping');
-    put(row.querySelector('.st'),h)}}
+    else if(c.done)h+=blk('Last session done','p-none','at '+fmt(c.done));
+    else if(!c.ready&&!c.withAny)h=blk('No active ping','p-none');
+    put(col.querySelector('.st'),`<div class="blks">${h}</div>${btn}`)}}
 function renderCoach(){const ids=coachIds();if(!ids.length)return;
   const id=ids[0],c=S.c[id],p=c.ping,t=now();let h='';
   $('#cname').textContent=nameOf(id);
@@ -398,7 +403,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
     case 'clear':{const k=S.simOnline;S=blank();S.simOnline=k;prev=null;for(const i in editing)editing[i]=false;break}
     default:return}
   save()});
-$('#rows').innerHTML=COACHES.map(k=>`<section class="row" id="row-${k.id}" aria-label="${k.name}"><div class="who"><span class="dot" aria-hidden="true"></span><div><h3>${k.name}</h3><span class="on-t"></span></div></div><div class="st"></div><form class="pf" data-c="${k.id}"><input id="nm-${k.id}" placeholder="Student first name" maxlength="30" autocomplete="off" aria-label="Student first name for ${k.name}"><button aria-label="Ping ${k.name}">Ping</button></form><p class="err"></p></section>`).join('');
+$('#rows').innerHTML=COACHES.map(k=>`<section class="col" id="row-${k.id}" aria-label="${k.name}"><div class="ch"><span class="dot" aria-hidden="true"></span><div><h3>${k.name}</h3><span class="on-t"></span></div></div><form class="pf" data-c="${k.id}"><input id="nm-${k.id}" placeholder="First name" maxlength="30" autocomplete="off" aria-label="Student first name for ${k.name}"><button aria-label="Ping ${k.name}">Ping</button><p class="err"></p></form><div class="st"></div></section>`).join('');
 $('#rows').addEventListener('submit',e=>{e.preventDefault();
   const f=e.target,id=+f.dataset.c,inp=f.querySelector('input'),n=cap(inp.value.trim()),err=f.parentNode.querySelector('.err');
   if(!n){err.textContent="Enter the student's first name.";inp.focus();return}
