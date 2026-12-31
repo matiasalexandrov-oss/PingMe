@@ -4,108 +4,121 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ping Me demo</title>
-<meta name="claude:search" content="A clickable demo of Ping Me, a small office app where the front desk pings academic coaches to ask whether they are ready for a student, and each coach replies with one click. It has a front desk screen with a list of coaches, online dots and replies, a coach screen with reply buttons, a countdown timer and a ready status, plus demo controls that fast-forward time. Looks like a clean status board in pink, teal and claret.">
+<meta name="claude:search" content="A clickable demo of Ping Me, a small office app where the front desk pings academic coaches to ask whether they are ready for a student, and each coach replies with one click. It has a front desk screen with a list of coaches, online dots and colored status labels, a coach screen with reply buttons, a countdown timer and a ready status, plus demo controls that fast-forward time. Purple header with a gold line, white cards on a light grey page, serif headings.">
 <link rel="icon" id="fav" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--card:light-dark(#fff,#2a201c);--ink:light-dark(#1a1817,#f6ece8);--mute:light-dark(#6b5f5a,#b9aaa4);--line:light-dark(#f3d0c7,#43362f);--teal:light-dark(#0d7680,#4cc0c9);--claret:light-dark(#990f3d,#ff86a6);--amber:light-dark(#7a4d00,#f2b552);--amberbg:light-dark(#ffefcf,#3a2c12);--on:light-dark(#fff,#140f0d)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* Colors and fonts: see the design doc (McKendree brand guide purple #52247F and gold #C2A204) */
+:root{color-scheme:light;--bg:#F5F4F6;--card:#FFFFFF;--line:#DDD9E1;--ink:#202020;--mute:#55505C;--purple:#52247F;--purple-d:#3B1860;--gold:#C2A204;--lilac:#E9E1F1;--serif:'EB Garamond',Garamond,Georgia,serif}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-weight:800;line-height:1.1;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 Arial,Helvetica,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0}
 p{margin:0}
+button,input,select{font:inherit}
+button{cursor:pointer;min-height:44px;padding:0 18px;border-radius:8px;font-weight:700;border:2px solid var(--purple);background:var(--card);color:var(--purple)}
+button.primary{background:var(--purple);color:#fff}
+input,select{font-size:16px;min-height:44px;padding:0 12px;border:1px solid #8B8592;border-radius:8px;background:#fff;color:var(--ink)}
+input::placeholder{color:#66616D;opacity:1}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .mute{color:var(--mute)}
 .small{font-size:14px;color:var(--mute)}
-button{font:inherit;font-weight:600;min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--ink);color:var(--bg);cursor:pointer}
-input,select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
-button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
-header{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding:12px max(4vw,16px);background:var(--card);border-bottom:1.5px solid var(--line)}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:24px;color:var(--ink);text-decoration:none}
-.brand i{width:14px;height:14px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 5px color-mix(in srgb,var(--teal) 22%,transparent)}
-.brand small{font-weight:600;font-size:14px;color:var(--mute)}
+header{background:var(--purple);border-bottom:4px solid var(--gold);color:#fff}
+header .in{max-width:1400px;margin:0 auto;padding:14px 24px;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between}
+.brand{display:flex;flex-direction:column;gap:2px;color:#fff;text-decoration:none}
+.brand h1{font-family:var(--serif);font-weight:700;font-size:32px;line-height:1}
+.brand span{font-size:14px;color:var(--lilac)}
 nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:600}
-nav a[aria-current]{background:var(--ink);color:var(--bg)}
-nav label{display:flex;gap:6px;align-items:center;font-weight:600;padding-left:6px}
-.alerts{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:14px}
-.alerts button{background:var(--teal);color:var(--on)}
+nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;color:#fff;text-decoration:none;font-weight:700;font-size:15px}
+nav a[aria-current]{background:#fff;color:var(--purple)}
+nav label{display:flex;gap:8px;align-items:center;font-weight:700;font-size:15px;padding-left:6px}
+nav select{border-color:#fff}
+.alerts{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:15px;color:var(--lilac)}
+.alerts button{background:#fff;color:var(--purple);border-color:#fff}
 </style>
 <header>
-  <a class="brand" href="#presenter"><i></i>Ping Me <small>Demo v9</small></a>
-  <nav aria-label="Screens">
-    <a href="#presenter" id="n-presenter">Presenter view</a>
-    <a href="#fd" id="n-fd">Front desk</a>
-    <label for="navcoach">Coach
-      <select id="navcoach">
-        <option value="">Pick a coach</option>
-        <option value="1">Jordan Lee</option><option value="2">Priya Shah</option><option value="3">Marcus Cole</option><option value="4">Elena Novak</option><option value="5">Sam Ortiz</option>
-      </select>
-    </label>
-  </nav>
-  <div class="alerts"><button id="alertsBtn" type="button">Turn on alerts</button><span id="alertsStat" class="mute"></span></div>
+  <div class="in">
+    <a class="brand" href="#presenter"><h1>Ping Me</h1><span>Student Success Center · Demo v10</span></a>
+    <nav aria-label="Screens">
+      <a href="#presenter" id="n-presenter">Presenter view</a>
+      <a href="#fd" id="n-fd">Front desk</a>
+      <label for="navcoach">Coach
+        <select id="navcoach">
+          <option value="">Pick a coach</option>
+          <option value="1">Jordan Lee</option><option value="2">Priya Shah</option><option value="3">Marcus Cole</option><option value="4">Elena Novak</option><option value="5">Sam Ortiz</option>
+        </select>
+      </label>
+    </nav>
+    <div class="alerts"><button id="alertsBtn" type="button">Turn on alerts</button><span id="alertsStat"></span></div>
+  </div>
 </header>
 
 <style>
-main{padding:clamp(16px,3vw,32px) max(4vw,16px);max-width:1400px;margin:0 auto}
-.pres{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:24px;align-items:start}
-@media(max-width:1000px){.pres{grid-template-columns:minmax(0,1fr)}}
-.pl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:600;color:var(--mute);margin-bottom:8px;min-height:44px}
-.panel{background:var(--card);border-radius:18px;padding:clamp(16px,2.4vw,28px);box-shadow:0 1px 0 var(--line),0 12px 32px -18px rgb(80 20 20 / .35);container-type:inline-size}
-.phead{margin-bottom:14px}
-.phead h2,.chead h2{font-size:clamp(28px,3.4vw,40px)}
-.phead p{margin-top:6px}
-#rows{list-style:none;margin:0;padding:0}
-.row{display:grid;grid-template-columns:minmax(140px,190px) minmax(0,1fr) minmax(220px,280px);gap:8px 18px;align-items:start;padding:14px 0;border-top:1.5px solid var(--line)}
-@container (max-width:680px){.row{grid-template-columns:minmax(0,1fr)}}
-.who{display:flex;gap:10px;align-items:flex-start}
-.who small{display:block;font-size:13px;color:var(--mute)}
-.dot{flex:none;width:14px;height:14px;margin-top:5px;border-radius:50%;background:#a49893}
-.dot.on{background:#1f9d55;box-shadow:0 0 0 4px rgb(31 157 85 / .2)}
-.st{display:grid;gap:4px}
-.line{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
-.stu{font-size:18px}
-.exp{font-size:13px;color:var(--mute)}
-.walk{color:var(--claret)}
-.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:12px;font-weight:600;font-size:14px}
-.yes{background:var(--teal);color:var(--on)}.no,.warn{background:var(--claret);color:var(--on)}
-.soon{background:var(--amberbg);color:var(--amber)}.wait{background:var(--line);color:var(--ink)}.ready{background:var(--ink);color:var(--bg)}
-.sm{min-height:36px;padding:0 12px;font-size:14px}
-.pf{display:flex;gap:6px}
-.pf input{flex:1;width:100%}
-.pf button{background:var(--teal);color:var(--on)}
-.err{grid-column:1/-1;color:var(--claret);font-size:14px;font-weight:600}
+main{max-width:1400px;margin:0 auto;padding:28px 24px}
+#v-fd,#v-coach{max-width:1200px;margin:0 auto}
+#v-coach{max-width:720px}
+.pres{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:1050px){.pres{grid-template-columns:minmax(0,1fr)}}
+.pl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:700;color:var(--mute);margin-bottom:10px;min-height:44px}
+.title{font-family:var(--serif);font-weight:700;font-size:40px;line-height:1.05}
+/* Front desk */
+.fdhead{display:flex;flex-direction:column;gap:6px;margin-bottom:20px}
+#rows{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 24px;container-type:inline-size}
+.row{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;padding:18px 0;min-height:84px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.who{flex:1 1 170px;display:flex;gap:12px;align-items:center}
+.who h3{font-size:18px;line-height:1.25}
+.on-t{font-size:14px;color:var(--mute)}
+.dot{flex:none;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid #77717E}
+.dot.on{background:#1F6E34;border-color:#1F6E34}
+.st{flex:4 1 440px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.blk{flex:1 1 280px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.line{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.pill{display:inline-block;padding:5px 12px;border-radius:6px;font-weight:700;border:1px solid}
+.p-send{background:#1F6E34;color:#fff;border-color:#1F6E34}
+.p-ready{background:#E4F1E6;color:#17552A;border-color:#1F6E34}
+.p-wait{background:#ECEAEE;color:#3F3B45;border-color:#8B8592}
+.p-soon{background:#FBF0B8;color:#4D3F00;border-color:#C2A204}
+.p-walk{background:#8A4618;color:#fff;border-color:#8A4618}
+.p-with{background:#DFE8EC;color:#2C4452;border-color:#6B8998}
+.p-no{background:#3F3B45;color:#fff;border-color:#3F3B45}
+.note{color:var(--mute)}
+.walk{font-weight:700;color:#8A4618}
+.stl{font-size:14px;color:var(--mute)}
+.stl strong{font-size:16px;color:var(--ink)}
+.pf{flex:1 1 270px;display:flex;gap:8px}
+.pf input{flex:1 1 0;width:100%}
+.err{flex-basis:100%;color:#8A4618;font-size:14px;font-weight:700}
 .err:empty{display:none}
-.chead{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;justify-content:space-between;margin-bottom:14px}
-#cbody{display:grid;gap:14px}
-.card{border:1.5px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:10px;justify-items:start}
-.kick{font-weight:600;font-size:15px}
-.card h3{font-size:26px}
-.card.alert{background:var(--claret);color:var(--on);border-color:transparent}
-.card.alert .mute,.card.alert .small{color:inherit;opacity:.85}
-.card.timer{background:var(--amberbg);border-color:transparent}
-.card.timer .kick{color:var(--amber)}
-.card.ready{background:var(--ink);color:var(--bg);border-color:transparent}
-.card.ready .mute{color:inherit;opacity:.8}
-.card.empty{border-style:dashed}
-.big{font-size:clamp(52px,9cqi,76px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
-.btns,.chips{display:flex;flex-wrap:wrap;gap:8px}
-.b-yes{background:var(--teal);color:var(--on)}
-.b-no{background:var(--card);color:var(--claret)}
-.b-omw{background:var(--card);color:var(--ink)}
-.card.timer .b-omw{background:var(--ink);color:var(--bg)}
-.chips button{min-width:64px;background:rgb(255 255 255 / .14);color:inherit;border:1.5px solid rgb(255 255 255 / .55)}
-.ghost{background:transparent;color:inherit;border:1.5px solid currentColor}
-.lbl{font-weight:600;margin-top:4px}
-.hint{background:var(--amberbg);color:var(--amber);border-radius:12px;padding:10px 14px;font-weight:600;font-size:15px}
+.foot{margin-top:14px}
+/* Coach */
+.chead{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;justify-content:space-between;margin-bottom:18px}
+#cbody{display:flex;flex-direction:column;gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.card h2{font-family:var(--serif);font-weight:700;font-size:44px;line-height:1.1}
+.card h2.md{font-size:34px}.card h2.sm{font-size:26px}.card h2.lg{font-size:56px}
+.kick{font-weight:700;font-size:18px}
+.card button{min-height:48px}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.card.purple{background:var(--purple);border-color:var(--purple);color:#fff}
+.card.purple .sub,.card.purple .small{color:var(--lilac)}
+.card.purple button{background:transparent;color:#fff;border-color:#fff}
+.card.purple button.w1{background:#fff;color:var(--purple)}
+.mins{display:grid;grid-template-columns:repeat(auto-fit,minmax(48px,1fr));gap:6px;width:100%}
+.card.purple .mins button{padding:0;border:1px solid #C9B8DA;font-size:18px}
+.card.timer{background:#FBF0B8;border-color:var(--gold)}
+.card.timer .kick,.card.timer .sub,.card.timer .small{color:#4D3F00}
+.big{font-weight:700;font-size:88px;line-height:1;font-variant-numeric:tabular-nums}
+.sub{color:var(--mute)}
+.hint{background:#FBF0B8;color:#4D3F00;border:1px solid var(--gold);border-radius:12px;padding:12px 16px;font-weight:700}
 </style>
 <main>
   <section id="v-presenter" hidden>
@@ -119,16 +132,17 @@ main{padding:clamp(16px,3vw,32px) max(4vw,16px);max-width:1400px;margin:0 auto}
   </section>
   <section id="v-fd" hidden>
     <div class="fdmount">
-      <div id="fd" class="panel">
-        <div class="phead"><h2>Coaches</h2><p class="mute">Type the student's first name, then ping. Replies show here.</p></div>
-        <ul id="rows"></ul>
+      <div id="fd">
+        <div class="fdhead"><h2 class="title">Coaches</h2><p class="mute">Type the student's first name, then ping. Replies show here.</p></div>
+        <div id="rows"></div>
+        <p class="small foot">A ping and the student's name clear 30 minutes after the ping was sent.</p>
       </div>
     </div>
   </section>
   <section id="v-coach" hidden>
     <div class="coachmount">
-      <div id="coach" class="panel">
-        <div class="chead"><h2 id="cname">Coach</h2><span class="small">Connected · the front desk sees you online</span></div>
+      <div id="coach">
+        <div class="chead"><h2 class="title" id="cname">Coach</h2><span class="small">The front desk sees you online</span></div>
         <div id="cbody"></div>
       </div>
     </div>
@@ -136,16 +150,16 @@ main{padding:clamp(16px,3vw,32px) max(4vw,16px);max-width:1400px;margin:0 auto}
 </main>
 
 <style>
-.demo{background:var(--ink);color:var(--bg);padding:20px max(4vw,16px);display:grid;gap:10px}
+.demo{background:#3F3B45;color:#fff;padding:20px max(4vw,24px);display:grid;gap:10px;margin-top:24px}
 .demo .dc{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
-.demo button{background:var(--bg);color:var(--ink)}
+.demo button{background:#fff;color:var(--ink);border-color:#fff}
 .demo label{display:flex;gap:8px;align-items:center;min-height:44px}
 .demo input{min-height:0;width:20px;height:20px}
-.demo .small{color:inherit;opacity:.75;max-width:80ch}
+.demo .small{color:#E2DFE6;max-width:80ch}
 #clock{font-variant-numeric:tabular-nums}
 #toasts{position:fixed;top:12px;right:12px;width:min(340px,calc(100vw - 24px));z-index:50;display:grid;gap:8px}
-.toast{background:var(--ink);color:var(--bg);padding:12px 14px;border-radius:12px;box-shadow:0 10px 30px -10px rgb(0 0 0 / .5);cursor:pointer}
-.toast small{display:block;opacity:.75;font-size:13px}
+.toast{background:var(--purple);color:#fff;padding:12px 14px;border-radius:12px;box-shadow:0 10px 30px -10px rgb(0 0 0 / .5);cursor:pointer}
+.toast small{display:block;color:var(--lilac);font-size:13px}
 </style>
 <section class="demo" aria-label="Demo controls">
   <p><b>Demo controls</b> · not part of Ping Me itself</p>
@@ -252,9 +266,9 @@ function coachAttn(id){const p=S.c[id].ping;if(!p)return false;if(!p.reply)retur
 let flip=false,favOn=null;
 function setFav(on){if(favOn===on)return;favOn=on;
   try{const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');
-    x.fillStyle='#0d7680';x.beginPath();x.arc(16,16,14,0,7);x.fill();
+    x.fillStyle='#52247F';x.beginPath();x.arc(16,16,14,0,7);x.fill();
     x.fillStyle='#fff';x.font='bold 18px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('P',16,17);
-    if(on){x.fillStyle='#990f3d';x.beginPath();x.arc(25,7,7,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=2;x.stroke()}
+    if(on){x.fillStyle='#C2A204';x.beginPath();x.arc(25,7,7,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=2;x.stroke()}
     $('#fav').href=c.toDataURL()}catch(e){}}
 function signals(){
   const ca=coachIds().some(coachAttn),fa=isFd()&&!fdSeen,on=ca||fa;flip=!flip;
@@ -282,54 +296,58 @@ function put(el,h){if(el._h!==h){el._h=h;el.innerHTML=h}}
 function live(){const t=now();
   document.querySelectorAll('[data-since]').forEach(e=>{const m=Math.floor((t-e.dataset.since)/MIN);e.textContent=m<1?'under 1 min':m+' min'});
   document.querySelectorAll('[data-end]').forEach(e=>{const s=Math.max(0,Math.ceil((e.dataset.end-t)/1000));e.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')})}
+/* One status block on a front desk row: a colored label (pill), a note, the student line and an optional button.
+   Colors follow the design doc's status table; every status also has words, so nobody relies on color alone. */
+function blk(pill,cls,note,stu,meta,btn,walk){
+  return `<div class="blk"><div class="line">${pill?`<span class="pill ${cls}">${pill}</span>`:''}${note?`<span class="${walk?'walk':'note'}">${note}</span>`:''}</div>${stu?`<span class="stl"><strong>${esc(stu)}</strong> · ${meta}</span>`:''}</div>${btn||''}`}
 function renderFd(){const t=now();
   for(const k of COACHES){const row=$('#row-'+k.id),c=S.c[k.id],on=online(k.id),p=c.ping;
     row.querySelector('.dot').className='dot'+(on?' on':'');
     row.querySelector('.on-t').textContent=on?'Online':'Offline';
+    const sent=act=>`<button type="button" class="primary" data-act="${act}" data-c="${k.id}">Student sent</button>`;
     let h='';
-    if(c.ready)h+=`<div class="line"><span class="pill ready">Ready for a student</span><span class="mute">since ${fmt(c.ready)}</span><button type="button" class="sm" data-act="sent" data-c="${k.id}">Student sent</button></div>`;
-    if(c.withAny)h+=`<div class="line"><span class="pill ready">With a student</span><span class="mute">sent ${fmt(c.withAny)}</span></div>`;
-    if(p){let s;
-      if(!p.reply){const m=t-p.sentAt;
-        if(!on)s=`<span class="pill warn">Coach offline</span><b class="walk">Check in person</b>`;
-        else if(m>=WALK)s=`<span class="pill warn">No reply</span><b class="walk">Check in person</b>`;
-        else if(m>=RENOTIFY)s=`<span class="pill wait">No reply · <span data-since="${p.sentAt}"></span></span><span class="mute">${p.renotified?'coach re-notified':''}</span>`;
-        else s=`<span class="pill wait">Waiting · <span data-since="${p.sentAt}"></span></span>`}
-      else{const r=p.reply,btn=`<button type="button" class="sm" data-act="sentping" data-c="${k.id}">Student sent</button>`;
+    if(c.ready)h+=blk('Ready for a student','p-ready','since '+fmt(c.ready),'','',sent('sent'));
+    if(c.withAny)h+=blk('With a student','p-with','sent '+fmt(c.withAny));
+    if(p){const n=esc(p.student),since=`<span data-since="${p.sentAt}"></span>`;
+      if(!p.reply){const m=t-p.sentAt,meta='pinged '+fmt(p.sentAt)+(p.renotified?', coach reminded':'');
+        if(!on)h+=blk('Coach offline','p-walk','Check in person',p.student,meta,'',true);
+        else if(m>=WALK)h+=blk('No reply · '+since,'p-walk','Check in person',p.student,meta,'',true);
+        else if(m>=RENOTIFY)h+=blk('No reply · '+since,'p-walk','',p.student,meta);
+        else h+=blk('Waiting · '+since,'p-wait','',p.student,meta)}
+      else{const r=p.reply,meta='pinged '+fmt(p.sentAt),b=sent('sentping');
         /* Where a reply ends up: "With [student]" — after Student sent, or right away for On my way */
-        if(p.withAt)s=`<span class="pill ready">With ${esc(p.student)}</span><span class="mute">sent ${fmt(p.withAt)}</span>`;
-        else if(p.sendReq)s=`<span class="pill yes">Send ${esc(p.student)}</span><span class="mute">coach asked at ${fmt(p.sendReq)}</span>${btn}`;
-        else if(r.type==='omw')s=`<span class="pill ready">With ${esc(p.student)}</span><span class="mute">coach on the way · ${fmt(r.at)}${r.early?' · stopped timer early':r.afterTimer?' · after timer':''}</span>`;
-        else if(r.type==='in'&&t<r.endsAt)s=`<span class="pill soon">Available in ${r.min} min</span><span class="mute"><span data-end="${r.endsAt}"></span> left</span>`;
-        else if(r.type==='in')s=`<span class="pill yes">Timer ended · available now</span>${btn}`;
-        else if(r.type==='avail')s=`<span class="pill yes">Available</span><span class="mute">at ${fmt(r.at)}</span>${btn}`;
-        else s=`<span class="pill no">Unavailable</span><span class="mute">at ${fmt(r.at)}</span>`}
-      h+=`<div class="line"><b class="stu">${esc(p.student)}</b><span class="mute">pinged ${fmt(p.sentAt)}</span></div><div class="line">${s}</div><p class="exp">Clears at ${fmt(p.sentAt+EXPIRE)}</p>`}
-    else if(c.done)h+=`<div class="line"><span class="pill wait">Session done</span><span class="mute">at ${fmt(c.done)}</span></div>`;
-    else if(!c.ready&&!c.withAny)h=`<p class="mute">No active ping</p>`;
+        if(p.withAt)h+=blk('With '+n,'p-with','sent '+fmt(p.withAt),p.student,meta);
+        else if(p.sendReq)h+=blk('Send '+n,'p-send','coach asked at '+fmt(p.sendReq),p.student,meta,b);
+        else if(r.type==='omw')h+=blk('With '+n,'p-with','coach on the way · '+fmt(r.at)+(r.early?' · stopped timer early':r.afterTimer?' · after the timer':''),p.student,meta);
+        else if(r.type==='in'&&t<r.endsAt)h+=blk('Available in '+r.min+' min','p-soon',`<span data-end="${r.endsAt}"></span> left`,p.student,meta);
+        else if(r.type==='in')h+=blk('Timer ended · available now','p-send','',p.student,meta,b);
+        else if(r.type==='avail')h+=blk('Available','p-send','at '+fmt(r.at),p.student,meta,b);
+        else h+=blk('Unavailable','p-no','at '+fmt(r.at),p.student,meta)}}
+    else if(c.done)h+=blk('','','Last session done · '+fmt(c.done));
+    else if(!c.ready&&!c.withAny)h=blk('','','No active ping');
     put(row.querySelector('.st'),h)}}
 function renderCoach(){const ids=coachIds();if(!ids.length)return;
   const id=ids[0],c=S.c[id],p=c.ping,t=now();let h='';
   $('#cname').textContent=nameOf(id);
   if(!soundOn())h+=`<p class="hint">Click anywhere on this page once so it can play sounds.</p>`;
-  if(!p)h+=`<div class="card empty"><p class="kick">Pings</p><h3>No ping right now</h3><p class="mute">When the front desk pings you, it shows here with a sound and a pop-up.</p></div>`;
-  else{const r=p.reply;
-    if(!r||editing[id])h+=`<div class="card alert"><p class="kick">Your student is here</p><h3 class="stu">${esc(p.student)}</h3><p class="mute">Pinged ${fmt(p.sentAt)}${p.renotified?' · reminder sent':''}</p>
-      <div class="btns"><button type="button" class="b-yes" data-act="reply" data-t="avail" data-c="${id}">Available</button><button type="button" class="b-no" data-act="reply" data-t="unav" data-c="${id}">Unavailable</button><button type="button" class="b-omw" data-act="reply" data-t="omw" data-c="${id}">On my way</button></div>
-      <p class="lbl">Available in</p><div class="chips">${[2,3,4,5,6,7,8,9,10].map(m=>`<button type="button" data-act="reply" data-t="in" data-m="${m}" data-c="${id}">${m} min</button>`).join('')}</div>
-      ${editing[id]&&r?`<button type="button" class="ghost" data-act="noedit" data-c="${id}">Keep my reply</button>`:''}</div>`;
-    else if(r.type==='in'&&t<r.endsAt)h+=`<div class="card timer"><p class="kick">Available in ${r.min} min</p><p class="big" data-end="${r.endsAt}"></p><p class="mute">${esc(p.student)} · the front desk sees your countdown</p><button type="button" class="b-omw" data-act="stop" data-c="${id}">I'm ready now</button><p class="small">Stops the timer and sends "On my way" to the front desk.</p></div>`;
-    else if(r.type==='in'&&!r.ackC&&!p.withAt)h+=`<div class="card alert"><p class="kick">Time's up</p><h3 class="stu">${esc(p.student)} is waiting</h3><div class="btns"><button type="button" class="b-omw" data-act="sendreq" data-c="${id}">Ready for ${esc(p.student)}</button><button type="button" class="b-omw" data-act="omwget" data-c="${id}">On my way to get ${esc(p.student)}</button></div><p class="small">"Ready" asks the front desk to send ${esc(p.student)} to your office. "On my way" tells them you're coming to the front.</p></div>`;
-    else{const sendBtn=r.type==='in'&&!p.sendReq&&!p.withAt?`<button type="button" class="b-yes" data-act="sendreq" data-c="${id}">Ready for ${esc(p.student)}</button>`:'';
-      const note=p.withAt?' · front desk sent them at '+fmt(p.withAt):p.sendReq?' · you asked the front desk to send them at '+fmt(p.sendReq):'';
+  if(!p)h+=`<section class="card"><h2 class="md">No ping right now</h2><p class="sub">When the front desk pings you, it shows here with a sound and a pop-up.</p></section>`;
+  else{const r=p.reply,n=esc(p.student);
+    if(!r||editing[id])h+=`<section class="card purple"><p class="kick">Your student is here</p><h2 class="lg">${n}</h2><p class="sub">Pinged ${fmt(p.sentAt)}${p.renotified?' · reminder sent':''}</p>
+      <div class="btns"><button type="button" class="w1" data-act="reply" data-t="avail" data-c="${id}">Available</button><button type="button" data-act="reply" data-t="omw" data-c="${id}">On my way</button><button type="button" data-act="reply" data-t="unav" data-c="${id}">Unavailable</button></div>
+      <p class="kick" style="font-size:16px">Available in how many minutes?</p><div class="mins">${[2,3,4,5,6,7,8,9,10].map(m=>`<button type="button" aria-label="Available in ${m} minutes" data-act="reply" data-t="in" data-m="${m}" data-c="${id}">${m}</button>`).join('')}</div>
+      ${editing[id]&&r?`<button type="button" data-act="noedit" data-c="${id}">Keep my reply</button>`:''}</section>`;
+    else if(r.type==='in'&&t<r.endsAt)h+=`<section class="card timer"><p class="kick">Available in ${r.min} min</p><p class="big" data-end="${r.endsAt}"></p><p class="sub">${n} · the front desk sees your countdown</p><button type="button" class="primary" data-act="stop" data-c="${id}">I'm ready now</button><p class="small">Stops the timer and sends "On my way" to the front desk.</p></section>`;
+    else if(r.type==='in'&&!r.ackC&&!p.withAt)h+=`<section class="card purple"><p class="kick">Time's up</p><h2>${n} is waiting</h2><div class="btns"><button type="button" class="w1" data-act="sendreq" data-c="${id}">Ready for ${n}</button><button type="button" data-act="omwget" data-c="${id}">On my way to get ${n}</button></div><p class="small">"Ready" asks the front desk to send ${n} to your office. "On my way" tells them you're coming to the front.</p></section>`;
+    else{const withNow=p.withAt||r.type==='omw';
+      const sendBtn=r.type==='in'&&!p.sendReq&&!p.withAt?`<button type="button" class="primary" data-act="sendreq" data-c="${id}">Ready for ${n}</button>`:'';
       /* "Done" ends the session early; it's the main button once the student is with the coach */
-      const withNow=p.withAt||r.type==='omw',doneBtn=r.type==='unav'?'':`<button type="button" class="${withNow?'b-yes':'ghost'}" data-act="done" data-c="${id}">Done with ${esc(p.student)}</button>`;
-      h+=`<div class="card"><p class="kick">You replied</p><h3>${label(r)}${r.type==='in'?' (timer ended)':''}</h3><p class="mute">${esc(p.student)} · ${fmt(r.at)}${note}</p><div class="btns">${sendBtn}${doneBtn}<button type="button" class="ghost" data-act="edit" data-c="${id}">Change reply</button></div>${withNow?'<p class="small">Press Done when the meeting ends, so the front desk knows.</p>':''}</div>`}}
-  h+=c.withAny
-    ?`<div class="card ready"><p class="kick">Your status</p><h3>With a student</h3><p class="mute">The front desk sent them at ${fmt(c.withAny)}. Press Done when the meeting ends. It also clears after 30 min.</p><button type="button" class="ghost" data-act="donewith" data-c="${id}">Done with student</button></div>`
-    :c.ready
-    ?`<div class="card ready"><p class="kick">Your status</p><h3>Ready for a student</h3><p class="mute">Since ${fmt(c.ready)}. The front desk clears it when they send someone. It also clears after 30 min.</p><button type="button" class="ghost" data-act="unready" data-c="${id}">Clear</button></div>`
-    :`<div class="card"><p class="kick">Your status</p><p>Free and nobody has pinged you? Tell the front desk.</p><button type="button" class="b-yes" data-act="ready" data-c="${id}">I'm ready for a student</button></div>`;
+      const doneBtn=r.type==='unav'?'':`<button type="button" class="${withNow?'primary':''}" data-act="done" data-c="${id}">Done with ${n}</button>`;
+      const sub=p.withAt?`The front desk sent them at ${fmt(p.withAt)}.`:r.type==='omw'?`You're on your way to get them. You replied at ${fmt(r.at)}.`:p.sendReq?`You asked the front desk to send them at ${fmt(p.sendReq)}.`:`You replied at ${fmt(r.at)}.`;
+      h+=`<section class="card"><p class="sub">You replied: ${label(r)}${r.type==='in'?' (timer ended)':''}</p><h2>${withNow?'With '+n:n}</h2><p class="sub">${sub}</p><div class="btns">${sendBtn}${doneBtn}<button type="button" data-act="edit" data-c="${id}">Change reply</button></div>${withNow?'<p class="small">Press Done when the meeting ends, so the front desk knows.</p>':''}</section>`}}
+  /* Status box. "Free right now?" is hidden while a ping is active (design doc, approved 2026-12-30). */
+  if(c.withAny)h+=`<section class="card"><p class="sub">Your status</p><h2>With a student</h2><p class="sub">The front desk sent them at ${fmt(c.withAny)}. It also clears after 30 min.</p><button type="button" class="primary" data-act="donewith" data-c="${id}">Done with the student</button><p class="small">Press Done when the meeting ends, so the front desk knows.</p></section>`;
+  else if(c.ready)h+=`<section class="card"><p class="sub">Your status</p><h2 class="md">Ready for a student</h2><p class="sub">Since ${fmt(c.ready)}. The front desk clears it when they send someone. It also clears after 30 min.</p><button type="button" data-act="unready" data-c="${id}">Clear</button></section>`;
+  else if(!p)h+=`<section class="card"><h2 class="sm">Free right now?</h2><p class="sub">Let the front desk know.</p><button type="button" data-act="ready" data-c="${id}">I'm ready for a student</button></section>`;
   put($('#cbody'),h)}
 function renderAll(){renderFd();renderCoach();live();
   $('#clock').textContent=fmt(now())+(S.skew?' (+'+Math.round(S.skew/MIN)+' min)':'')}
@@ -373,17 +391,17 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
         if(r&&r.type==='in'){const stop=r.endsAt-15000;if(stop>t0&&stop<t0+jump){jump=stop-t0;who=k.name}}}
       S.skew+=jump;if(who)toast('Demo clock','Paused 15 seconds before '+who+"'s timer ends.");break}
     case 'testsound':unlock();setTimeout(chime,50);return;
-    case 'done':if(!c.ping)return;c.ping=null;c.done=t;editing[id]=false;break; /* deletes the student's name; FD sees "Session done" */
+    case 'done':if(!c.ping)return;c.ping=null;c.done=t;editing[id]=false;break; /* deletes the student's name; FD sees "Last session done" */
     case 'omwget':if(!c.ping)return;c.ping.reply={type:'omw',at:t,afterTimer:true};editing[id]=false;break; /* after the timer: same as On my way; FD is alerted */
     case 'sendreq':if(!c.ping)return;c.ping.sendReq=t;if(c.ping.reply)c.ping.reply.ackC=true;break;
     case 'reset':{const k=S.simOnline;S=sample();S.simOnline=k;prev=null;for(const i in editing)editing[i]=false;break}
     case 'clear':{const k=S.simOnline;S=blank();S.simOnline=k;prev=null;for(const i in editing)editing[i]=false;break}
     default:return}
   save()});
-$('#rows').innerHTML=COACHES.map(k=>`<li class="row" id="row-${k.id}"><div class="who"><span class="dot"></span><div><b>${k.name}</b><small class="on-t"></small></div></div><div class="st"></div><form class="pf" data-c="${k.id}"><input id="nm-${k.id}" placeholder="Student first name" maxlength="30" autocomplete="off" aria-label="Student first name for ${k.name}"><button>Ping</button></form><p class="err"></p></li>`).join('');
+$('#rows').innerHTML=COACHES.map(k=>`<section class="row" id="row-${k.id}" aria-label="${k.name}"><div class="who"><span class="dot" aria-hidden="true"></span><div><h3>${k.name}</h3><span class="on-t"></span></div></div><div class="st"></div><form class="pf" data-c="${k.id}"><input id="nm-${k.id}" placeholder="Student first name" maxlength="30" autocomplete="off" aria-label="Student first name for ${k.name}"><button aria-label="Ping ${k.name}">Ping</button></form><p class="err"></p></section>`).join('');
 $('#rows').addEventListener('submit',e=>{e.preventDefault();
   const f=e.target,id=+f.dataset.c,inp=f.querySelector('input'),n=cap(inp.value.trim()),err=f.parentNode.querySelector('.err');
-  if(!n){err.textContent="Type the student's first name first.";inp.focus();return}
+  if(!n){err.textContent="Enter the student's first name.";inp.focus();return}
   err.textContent='';
   /* One active ping per coach: a new ping replaces the old one. */
   S.c[id].ping={id:rid(),student:n,sentAt:now(),renotified:false,reply:null};S.c[id].done=null;editing[id]=false;inp.value='';save()});
@@ -424,5 +442,3 @@ setInterval(tick,1000);
 setInterval(()=>coachIds().forEach(id=>beat(id,Date.now())),5000);
 }
 </script>
-</body>
-</html>
