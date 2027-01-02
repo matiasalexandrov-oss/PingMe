@@ -46,7 +46,7 @@ nav select{border-color:#fff}
 </style>
 <header>
   <div class="in">
-    <a class="brand" href="#presenter"><h1>Ping Me</h1><span>Student Success Center · Demo v12</span></a>
+    <a class="brand" href="#presenter"><h1>Ping Me</h1><span>Student Success Center · Demo v13</span></a>
     <nav aria-label="Screens">
       <a href="#presenter" id="n-presenter">Presenter view</a>
       <a href="#fd" id="n-fd">Front desk</a>
@@ -89,7 +89,7 @@ main{max-width:1500px;margin:0 auto;padding:28px clamp(12px,2vw,24px)}
 .err:empty{display:none}
 .st{flex:1 0 auto;padding:0 var(--cp) var(--cp);display:flex;flex-direction:column;gap:8px}
 .blks{min-height:170px;display:flex;flex-direction:column;gap:8px}
-.blk{flex:1 0 auto;padding:var(--cp);border:1px solid;border-radius:8px;display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
+.blk{flex:1 0 auto;padding:var(--cp);border:1px solid;border-radius:8px;display:flex;flex-direction:column;gap:4px;overflow-wrap:break-word}
 .bt{font-size:var(--cf);line-height:1.25}
 .walk{font-weight:700}
 .bs{margin-top:auto;display:flex;flex-direction:column}
@@ -123,6 +123,9 @@ main{max-width:1500px;margin:0 auto;padding:28px clamp(12px,2vw,24px)}
 .card.timer .kick,.card.timer .sub,.card.timer .small{color:#4D3F00}
 .big{font-weight:700;font-size:88px;line-height:1;font-variant-numeric:tabular-nums}
 .sub{color:var(--mute)}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
+button.red{background:#A4262C;border-color:#A4262C;color:#fff}
+.card h2.red{color:#A4262C}
 .hint{background:#FBF0B8;color:#4D3F00;border:1px solid var(--gold);border-radius:12px;padding:12px 16px;font-weight:700}
 </style>
 <main>
@@ -186,7 +189,7 @@ main{max-width:1500px;margin:0 auto;padding:28px clamp(12px,2vw,24px)}
 {
 /* ---------- Setup: coaches and time rules (from the requirements doc) ---------- */
 const COACHES=[[1,'Jordan Lee'],[2,'Priya Shah'],[3,'Marcus Cole'],[4,'Elena Novak'],[5,'Sam Ortiz']].map(([id,name])=>({id,name}));
-const MIN=60000, EXPIRE=30*MIN, RENOTIFY=2*MIN, WALK=3*MIN, ONLINE_MS=90000, WARN=10000;
+const MIN=60000, EXPIRE=30*MIN, RENOTIFY=2*MIN, WALK=3*MIN, ONLINE_MS=90000, WARN=10000, AGAIN=5*MIN; /* AGAIN: wait before the FD can ping again after "Unavailable" */
 const KEY='pingme-demo-v1', HB='pingme-hb-';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -209,6 +212,7 @@ function sample(){const o=blank(),t=Date.now();
   o.c[2].ready=t-4*MIN;
   o.c[3].ping={id:rid(),student:'Leo',sentAt:t-40000,renotified:false,reply:null};
   o.c[4].ping={id:rid(),student:'Ava',sentAt:t-6*MIN,renotified:false,reply:{type:'avail',at:t-5*MIN}};
+  o.c[5].busy=t-12*MIN;
   return o}
 function load(){try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&o.v===1&&o.c)return o}catch(e){}return sample()}
 S=load();
@@ -261,8 +265,10 @@ let fdSeen=true;
 const seen=()=>{fdSeen=true};
 addEventListener('focus',seen);addEventListener('pointerdown',seen);
 /* Pop-ups never carry the student's name. */
+const muted=id=>!!(S.c[id]&&S.c[id].busy); /* coach's own "Unavailable" status silences sounds and pop-ups */
 function notify(role,who,body,tag,o={}){
-  if(o.sound!==false)chime();toast(who,body);
+  if(o.sound!==false&&!o.mute)chime();toast(who,body);
+  if(o.mute)return; /* tab title and icon still flash (signals) */
   if(role==='fd'&&!document.hasFocus())fdSeen=false;
   if(popState()==='granted'&&!document.hasFocus()){
     /* requireInteraction keeps the pop-up on screen until the coach clicks it */
@@ -287,9 +293,9 @@ function signals(){
 function detect(){
   if(!prev)return;
   for(const id of coachIds()){const p=S.c[id].ping,q=prev.c[id]&&prev.c[id].ping;
-    if(p&&!p.reply&&(!q||q.id!==p.id))notify('coach',nameOf(id)+"'s screen",'Your student is here.','c'+id);
+    if(p&&!p.reply&&(!q||q.id!==p.id))notify('coach',nameOf(id)+"'s screen",'Your student is here.','c'+id,{mute:muted(id)});
     /* FD pressed Student sent on "Ready for a student": full alert for the coach */
-    const w=S.c[id].withAny;if(w&&(!prev.c[id]||prev.c[id].withAny!==w))notify('coach',nameOf(id)+"'s screen",'A student is on the way to you.','c'+id)}
+    const w=S.c[id].withAny;if(w&&(!prev.c[id]||prev.c[id].withAny!==w))notify('coach',nameOf(id)+"'s screen",'A student is on the way to you.','c'+id,{mute:muted(id)})}
   if(isFd())for(const k of COACHES){const p=S.c[k.id].ping;if(!p||!p.reply)continue;
     const q=prev.c[k.id]&&prev.c[k.id].ping,qr=q&&q.id===p.id?q.reply:null;
     if(!qr||qr.at!==p.reply.at)notify('fd','Front desk',k.name+': '+label(p.reply),'f'+k.id);
@@ -312,25 +318,31 @@ function renderFd(){const t=now();
     col.querySelector('.on-t').textContent=on?'Online':'Offline';
     const sent=act=>`<button type="button" class="primary" data-act="${act}" data-c="${k.id}">Student sent</button>`;
     let h='',btn='';
+    if(c.busy)h+=blk('Unavail&shy;able','p-no','status set at '+fmt(c.busy)+' · pings are silent');
     if(c.ready){h+=blk('Ready for a student','p-ready','since '+fmt(c.ready));btn=sent('sent')}
     if(c.withAny)h+=blk('With a student','p-with','sent '+fmt(c.withAny));
     if(p){const n=esc(p.student),since=`<span data-since="${p.sentAt}"></span>`;
       if(!p.reply){const m=t-p.sentAt,meta='pinged '+fmt(p.sentAt)+(p.renotified?', coach reminded':'');
         if(!on)h+=blk('Coach offline','p-walk','Check in person',p.student,meta,true);
         else if(m>=WALK)h+=blk('No reply · '+since,'p-walk','Check in person',p.student,meta,true);
-        else if(m>=RENOTIFY)h+=blk('No reply · '+since,'p-walk','',p.student,meta);
-        else h+=blk('Waiting · '+since,'p-wait','',p.student,meta)}
+        else if(m>=RENOTIFY)h+=blk('No reply · '+since,'p-walk',c.busy?'Coach is set to Unavailable':'',p.student,meta);
+        else h+=blk('Waiting · '+since,'p-wait',c.busy?'Coach is set to Unavailable':'',p.student,meta)}
       else{const r=p.reply,meta='pinged '+fmt(p.sentAt);
         /* Where a reply ends up: "With [student]" — after Student sent, or right away for On my way */
-        if(p.withAt)h+=blk('With '+n,'p-with','sent '+fmt(p.withAt),p.student,meta);
-        else if(p.sendReq){h+=blk('Send '+n,'p-send','coach asked at '+fmt(p.sendReq),p.student,meta);btn=sent('sentping')}
-        else if(r.type==='omw')h+=blk('With '+n,'p-with','coach on the way · '+fmt(r.at)+(r.early?' · stopped timer early':r.afterTimer?' · after the timer':''),p.student,meta);
+        /* The title already names the student here, so there's no second name line at the bottom */
+        if(p.withAt)h+=blk('With '+n,'p-with','sent '+fmt(p.withAt));
+        else if(p.sendReq){h+=blk('Send '+n,'p-send','coach asked at '+fmt(p.sendReq));btn=sent('sentping')}
+        else if(r.type==='omw')h+=blk('With '+n,'p-with','coach on the way · '+fmt(r.at)+(r.early?' · stopped timer early':r.afterTimer?' · after the timer':''));
         else if(r.type==='in'&&t<r.endsAt)h+=blk((r.more?'More time: ':'Available in ')+r.min+' min','p-soon',`<span data-end="${r.endsAt}"></span> left`,p.student,meta);
-        else if(r.type==='in')h+=blk('Timer ended','p-wait','Awaiting coach response',p.student,meta); /* coach chooses: Ready, On my way or Need more time */
+        else if(r.type==='in'){const m=t-r.endsAt,mm=meta+(r.remC?', coach reminded':''); /* coach chooses: Ready, On my way or Need more time */
+          if(m>=WALK)h+=blk(`No reply · <span data-since="${r.endsAt}"></span>`,'p-walk','Check in person · timer ended '+fmt(r.endsAt),p.student,mm,true);
+          else h+=blk('Timer ended','p-wait','Awaiting coach response',p.student,mm)}
         else if(r.type==='avail'){h+=blk('Available','p-send','at '+fmt(r.at),p.student,meta);btn=sent('sentping')}
-        else h+=blk('Unavailable','p-no','at '+fmt(r.at),p.student,meta)}}
+        else{const ok=t-r.at>=AGAIN; /* "Ping again" appears 5 min after Unavailable */
+          h+=blk('Unavail&shy;able','p-no','at '+fmt(r.at)+(ok?'':' · ping again from '+fmt(r.at+AGAIN)),p.student,meta);
+          if(ok)btn=`<button type="button" data-act="pingagain" data-c="${k.id}">Ping again</button>`}}}
     else if(c.done)h+=blk('Last session done','p-none','at '+fmt(c.done));
-    else if(!c.ready&&!c.withAny)h=blk('No active ping','p-none');
+    else if(!c.ready&&!c.withAny&&!c.busy)h=blk('No active ping','p-none');
     put(col.querySelector('.st'),`<div class="blks">${h}</div>${btn}`)}}
 function renderCoach(){const ids=coachIds();if(!ids.length)return;
   const id=ids[0],c=S.c[id],p=c.ping,t=now();let h='';
@@ -351,15 +363,16 @@ function renderCoach(){const ids=coachIds();if(!ids.length)return;
       ?`<section class="card purple"><p class="kick">Need more time</p><h2>How many more minutes?</h2><p class="sub">The countdown restarts for you and the front desk.</p><div class="mins">${[2,3,4,5,6,7,8,9,10].map(m=>`<button type="button" aria-label="${m} more minutes" data-act="more" data-m="${m}" data-c="${id}">${m}</button>`).join('')}</div><button type="button" data-act="back" data-c="${id}">Back</button></section>`
       :`<section class="card purple"><p class="kick">Time's up</p><h2>${n} is waiting</h2><div class="btns"><button type="button" class="w1" data-act="sendreq" data-c="${id}">Ready for ${n}</button><button type="button" data-act="omwget" data-c="${id}">On my way to get ${n}</button><button type="button" data-act="askmore" data-c="${id}">Need more time</button></div><p class="small">"Ready" asks the front desk to send ${n} to your office. "On my way" tells them you're coming to the front. "Need more time" restarts the countdown.</p></section>`;
     else{const withNow=p.withAt||r.type==='omw';
-      const sendBtn=r.type==='in'&&!p.sendReq&&!p.withAt?`<button type="button" class="primary" data-act="sendreq" data-c="${id}">Ready for ${n}</button>`:'';
+      const sendBtn=(r.type==='in'||r.type==='unav')&&!p.sendReq&&!p.withAt?`<button type="button" class="primary" data-act="sendreq" data-c="${id}">Ready for ${n}</button>`:'';
       /* "Done" ends the session early; it's the main button once the student is with the coach */
-      const doneBtn=r.type==='unav'?'':`<button type="button" class="${withNow?'primary':''}" data-act="done" data-c="${id}">Done with ${n}</button>`;
+      const doneBtn=r.type==='unav'&&!p.sendReq?'':`<button type="button" class="${withNow?'primary':''}" data-act="done" data-c="${id}">Done with ${n}</button>`;
       const sub=p.withAt?`The front desk sent them at ${fmt(p.withAt)}.`:r.type==='omw'?`You're on your way to get them. You replied at ${fmt(r.at)}.`:p.sendReq?`You asked the front desk to send them at ${fmt(p.sendReq)}.`:`You replied at ${fmt(r.at)}.`;
-      h+=`<section class="card"><p class="sub">You replied: ${label(r)}${r.type==='in'?(r.early?' (stopped early)':' (timer ended)'):''}</p><h2>${withNow?'With '+n:n}</h2><p class="sub">${sub}</p><div class="btns">${sendBtn}${doneBtn}<button type="button" data-act="edit" data-c="${id}">Change reply</button></div>${withNow?'<p class="small">Press Done when the meeting ends, so the front desk knows.</p>':''}</section>`}}
+      h+=`<section class="card"><p class="sub">You replied: ${label(r)}${r.type==='in'?(r.early?' (stopped early)':' (timer ended)'):''}</p><h2>${withNow?'With '+n:n}</h2><p class="sub">${sub}</p><div class="btns">${sendBtn}${doneBtn}<button type="button" data-act="edit" data-c="${id}">Change reply</button></div>${withNow?'<p class="small">Press Done when the meeting ends, so the front desk knows.</p>':r.type==='unav'&&!p.sendReq?`<p class="small">Free after all? "Ready for ${n}" asks the front desk to send them.</p>`:''}</section>`}}
   /* Status box. "Free right now?" is hidden while a ping is active (design doc, approved 2026-12-30). */
   if(c.withAny)h+=`<section class="card"><p class="sub">Your status</p><h2>With a student</h2><p class="sub">The front desk sent them at ${fmt(c.withAny)}. It also clears after 30 min.</p><button type="button" class="primary" data-act="donewith" data-c="${id}">Done with the student</button><p class="small">Press Done when the meeting ends, so the front desk knows.</p></section>`;
+  else if(c.busy)h+=`<section class="card"><p class="sub">Your status</p><h2 class="md red">Unavailable</h2><p class="sub">Since ${fmt(c.busy)}. Pings still show here and your tab still flashes, but there are no sounds or pop-ups. The front desk sees you as unavailable.</p><button type="button" data-act="unbusy" data-c="${id}">Clear</button></section>`;
   else if(c.ready)h+=`<section class="card"><p class="sub">Your status</p><h2 class="md">Ready for a student</h2><p class="sub">Since ${fmt(c.ready)}. The front desk clears it when they send someone. It also clears after 30 min.</p><button type="button" data-act="unready" data-c="${id}">Clear</button></section>`;
-  else if(!p)h+=`<section class="card"><h2 class="sm">Free right now?</h2><p class="sub">Let the front desk know.</p><button type="button" data-act="ready" data-c="${id}">I'm ready for a student</button></section>`;
+  else if(!p)h+=`<div class="duo"><section class="card"><h2 class="sm">Free right now?</h2><p class="sub">Let the front desk know.</p><button type="button" data-act="ready" data-c="${id}">I'm ready for a student</button></section><section class="card"><h2 class="sm">Busy right now?</h2><p class="sub">In a meeting? Silence pings until you're free.</p><button type="button" class="red" data-act="busy" data-c="${id}">Unavailable</button></section></div>`;
   put($('#cbody'),h)}
 function renderAll(){renderFd();renderCoach();live();
   $('#clock').textContent=fmt(now())+(S.skew?' (+'+Math.round(S.skew/MIN)+' min)':'')}
@@ -372,11 +385,13 @@ function tick(){const t=now();let dirty=false;
     if(c.withAny&&t-c.withAny>=EXPIRE){c.withAny=null;dirty=true}
     if(c.done&&t-c.done>=EXPIRE){c.done=null;dirty=true}}
   for(const id of coachIds()){const p=S.c[id].ping;if(!p)continue;
-    if(!p.reply&&t-p.sentAt>=RENOTIFY&&!p.renotified){p.renotified=true;dirty=true;notify('coach',nameOf(id)+"'s screen",'Reminder: your student is here.','c'+id)}
+    if(!p.reply&&t-p.sentAt>=RENOTIFY&&!p.renotified){p.renotified=true;dirty=true;notify('coach',nameOf(id)+"'s screen",'Reminder: your student is here.','c'+id,{mute:muted(id)})}
     const r=p.reply;
     /* 10 s before the end: sound only. At the end: pop-up that stays until clicked (no second sound). */
-    if(r&&r.type==='in'&&t>=r.endsAt-WARN&&t<r.endsAt&&!r.warnC){r.warnC=true;dirty=true;chime();toast(nameOf(id)+"'s screen",'10 seconds left on your timer.')}
-    if(r&&r.type==='in'&&t>=r.endsAt&&!r.endC){r.endC=true;dirty=true;notify('coach',nameOf(id)+"'s screen","Time's up. Your student is waiting.",'c'+id,{sound:false,stay:true})}}
+    if(r&&r.type==='in'&&t>=r.endsAt-WARN&&t<r.endsAt&&!r.warnC){r.warnC=true;dirty=true;if(!muted(id))chime();toast(nameOf(id)+"'s screen",'10 seconds left on your timer.')}
+    if(r&&r.type==='in'&&t>=r.endsAt&&!r.endC){r.endC=true;dirty=true;notify('coach',nameOf(id)+"'s screen","Time's up. Your student is waiting.",'c'+id,{sound:false,stay:true,mute:muted(id)})}
+    /* Timer ended and the coach hasn't chosen: remind once at 2 min (the FD shows "Check in person" at 3 min) */
+    if(r&&r.type==='in'&&t>=r.endsAt+RENOTIFY&&!r.ackC&&!p.sendReq&&!p.withAt&&!r.remC){r.remC=true;dirty=true;notify('coach',nameOf(id)+"'s screen","Reminder: time's up. Your student is waiting.",'c'+id,{mute:muted(id)})}}
   if(isFd())for(const k of COACHES){const p=S.c[k.id].ping,r=p&&p.reply;
     if(r&&r.type==='in'&&t>=r.endsAt&&!r.endF){r.endF=true;dirty=true;notify('fd','Front desk',k.name+': timer ended, awaiting their response','f'+k.id)}}
   if(dirty)save();else renderAll();
@@ -394,7 +409,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
     case 'ack':if(c.ping&&c.ping.reply)c.ping.reply.ackC=true;break;
     case 'edit':editing[id]=true;renderAll();return;
     case 'noedit':editing[id]=false;renderAll();return;
-    case 'ready':c.ready=t;c.done=null;break;
+    case 'ready':c.ready=t;c.done=null;c.busy=null;break;
+    case 'busy':c.busy=t;c.ready=null;break; /* coach's own Unavailable status: silent pings until cleared */
+    case 'unbusy':c.busy=null;break;
+    case 'pingagain':{if(!c.ping)return;c.ping={id:rid(),student:c.ping.student,sentAt:t,renotified:false,reply:null};c.done=null;step[id]=null;break} /* same name, fresh ping */
     case 'unready':c.ready=null;break;
     case 'sent':c.ready=null;c.withAny=t;c.done=null;break; /* Ready → "With a student"; the coach is alerted */
     case 'donewith':c.withAny=null;c.done=t;break;
