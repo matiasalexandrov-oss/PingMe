@@ -46,7 +46,7 @@ nav select{border-color:#fff}
 </style>
 <header>
   <div class="in">
-    <a class="brand" href="#presenter"><h1>Ping Me</h1><span>Student Success Center · Demo v13</span></a>
+    <a class="brand" href="#presenter"><h1>Ping Me</h1><span>Student Success Center · Demo v13a</span></a>
     <nav aria-label="Screens">
       <a href="#presenter" id="n-presenter">Presenter view</a>
       <a href="#fd" id="n-fd">Front desk</a>
@@ -99,11 +99,12 @@ main{max-width:1500px;margin:0 auto;padding:28px clamp(12px,2vw,24px)}
 .p-ready{background:#E4F1E6;color:#17552A;border-color:#1F6E34}
 .p-wait{background:#ECEAEE;color:#3F3B45;border-color:#8B8592}
 .p-soon{background:#FBF0B8;color:#4D3F00;border-color:#C2A204}
-.p-walk{background:#8A4618;color:#fff;border-color:#8A4618}
-.p-with{background:#DFE8EC;color:#2C4452;border-color:#6B8998}
-.p-no{background:#3F3B45;color:#fff;border-color:#3F3B45}
+.p-walk{background:#F37032;color:#202020;border-color:#B8481A}
+.p-with{background:#D9C8EC;color:#3B1860;border-color:#7A4FA8}
+.p-no{background:#A4262C;color:#fff;border-color:#A4262C}
 .p-none{background:#F5F4F6;color:#55505C;border-color:#DDD9E1}
 .foot{margin-top:14px}
+.ic{width:.85em;height:.85em;vertical-align:-.05em;margin-right:.3em}
 /* Coach */
 .chead{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;justify-content:space-between;margin-bottom:18px}
 #cbody{display:flex;flex-direction:column;gap:18px}
@@ -124,7 +125,8 @@ main{max-width:1500px;margin:0 auto;padding:28px clamp(12px,2vw,24px)}
 .big{font-weight:700;font-size:88px;line-height:1;font-variant-numeric:tabular-nums}
 .sub{color:var(--mute)}
 .duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
-button.red{background:#A4262C;border-color:#A4262C;color:#fff}
+.duo .card>button{margin-top:auto} /* both buttons line up at the bottom of their boxes */
+button.red{background:#fff;border-color:#A4262C;color:#A4262C}
 .card h2.red{color:#A4262C}
 .hint{background:#FBF0B8;color:#4D3F00;border:1px solid var(--gold);border-radius:12px;padding:12px 16px;font-weight:700}
 </style>
@@ -310,6 +312,9 @@ function live(){const t=now();
   document.querySelectorAll('[data-end]').forEach(e=>{const s=Math.max(0,Math.ceil((e.dataset.end-t)/1000));e.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')})}
 /* One status block in a coach's column: filled in the status colors (design doc's status table).
    Status and time at the top, the student's name and ping time at the bottom. Every status has words too. */
+/* Check and X marks, so "Available" and "Unavailable" differ by shape too, not only green vs red */
+const ICON_OK='<svg class="ic" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ICON_NO='<svg class="ic" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
 function blk(title,cls,note,stu,meta,walk){
   return `<div class="blk ${cls}">${title?`<strong class="bt">${title}</strong>`:''}${note?`<span${walk?' class="walk"':''}>${note}</span>`:''}${stu?`<div class="bs"><strong>${esc(stu)}</strong><span>${meta}</span></div>`:''}</div>`}
 function renderFd(){const t=now();
@@ -318,7 +323,7 @@ function renderFd(){const t=now();
     col.querySelector('.on-t').textContent=on?'Online':'Offline';
     const sent=act=>`<button type="button" class="primary" data-act="${act}" data-c="${k.id}">Student sent</button>`;
     let h='',btn='';
-    if(c.busy)h+=blk('Unavail&shy;able','p-no','status set at '+fmt(c.busy)+' · pings are silent');
+    if(c.busy)h+=blk(ICON_NO+'Unavail&shy;able','p-no','status set at '+fmt(c.busy)+' · pings are silent');
     if(c.ready){h+=blk('Ready for a student','p-ready','since '+fmt(c.ready));btn=sent('sent')}
     if(c.withAny)h+=blk('With a student','p-with','sent '+fmt(c.withAny));
     if(p){const n=esc(p.student),since=`<span data-since="${p.sentAt}"></span>`;
@@ -337,9 +342,9 @@ function renderFd(){const t=now();
         else if(r.type==='in'){const m=t-r.endsAt,mm=meta+(r.remC?', coach reminded':''); /* coach chooses: Ready, On my way or Need more time */
           if(m>=WALK)h+=blk(`No reply · <span data-since="${r.endsAt}"></span>`,'p-walk','Check in person · timer ended '+fmt(r.endsAt),p.student,mm,true);
           else h+=blk('Timer ended','p-wait','Awaiting coach response',p.student,mm)}
-        else if(r.type==='avail'){h+=blk('Available','p-send','at '+fmt(r.at),p.student,meta);btn=sent('sentping')}
+        else if(r.type==='avail'){h+=blk(ICON_OK+'Available for '+n,'p-send','at '+fmt(r.at));btn=sent('sentping')}
         else{const ok=t-r.at>=AGAIN; /* "Ping again" appears 5 min after Unavailable */
-          h+=blk('Unavail&shy;able','p-no','at '+fmt(r.at)+(ok?'':' · ping again from '+fmt(r.at+AGAIN)),p.student,meta);
+          h+=blk(ICON_NO+'Unavail&shy;able','p-no','at '+fmt(r.at)+(ok?'':' · ping again from '+fmt(r.at+AGAIN)),p.student,meta);
           if(ok)btn=`<button type="button" data-act="pingagain" data-c="${k.id}">Ping again</button>`}}}
     else if(c.done)h+=blk('Last session done','p-none','at '+fmt(c.done));
     else if(!c.ready&&!c.withAny&&!c.busy)h=blk('No active ping','p-none');
